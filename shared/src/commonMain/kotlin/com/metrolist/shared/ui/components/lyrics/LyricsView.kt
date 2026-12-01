@@ -153,7 +153,7 @@ import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
 
-private const val LYRICS_ANCHOR_RATIO = 0.5f
+private const val LYRICS_ANCHOR_RATIO = 0.3f
 private const val MAX_PRE_CENTER_STAGGER_LINES = 4
 private const val LYRICS_TEXT_MEASURER_CACHE_SIZE = 384
 private const val PENDING_SEEK_TIMEOUT_MS = 650L

@@ -2,6 +2,13 @@
 
 package com.metrolist.android.ui
 
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.ContentTransform
 import android.app.SearchManager
 import android.content.Context
 import android.content.Intent
@@ -397,6 +404,12 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import coil3.compose.AsyncImage as CoilAsyncImage
 import com.metrolist.android.ui.screens.settings.IntegrationsScreen as SettingsIntegrationsScreen
+
+private val OndelyaExpo = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
+
+private fun ondelyaPageTransition(): ContentTransform =
+    (fadeIn(tween(250, easing = OndelyaExpo)) + scaleIn(tween(250, easing = OndelyaExpo), initialScale = 0.99f)) togetherWith
+        fadeOut(tween(110))
 
 private const val NAVIGATION_ROUTE_METADATA_KEY = "metrolist:route"
 
@@ -1684,35 +1697,8 @@ fun MetrolistApp(
                                                                     } else {
                                                                         Modifier
                                                                     },
-                                                                transitionSpec = {
-                                                                    val source =
-                                                                        initialState.entries.lastOrNull()?.metadata?.get(
-                                                                            NAVIGATION_ROUTE_METADATA_KEY,
-                                                                        ) as? Screen
-                                                                    val destination =
-                                                                        targetState.entries.lastOrNull()?.metadata?.get(
-                                                                            NAVIGATION_ROUTE_METADATA_KEY,
-                                                                        ) as? Screen
-                                                                    navigationMotion.transition(
-                                                                        navigationState.containers.pagePattern(source, destination),
-                                                                        origin = navigationState.containers.pageOrigin(destination),
-                                                                    )
-                                                                },
-                                                                popTransitionSpec = {
-                                                                    val source =
-                                                                        targetState.entries.lastOrNull()?.metadata?.get(
-                                                                            NAVIGATION_ROUTE_METADATA_KEY,
-                                                                        ) as? Screen
-                                                                    val destination =
-                                                                        initialState.entries.lastOrNull()?.metadata?.get(
-                                                                            NAVIGATION_ROUTE_METADATA_KEY,
-                                                                        ) as? Screen
-                                                                    navigationMotion.transition(
-                                                                        navigationState.containers.pagePattern(source, destination),
-                                                                        isPop = true,
-                                                                        origin = navigationState.containers.pageOrigin(destination),
-                                                                    )
-                                                                },
+                                                                transitionSpec = { ondelyaPageTransition() },
+                                                                popTransitionSpec = { ondelyaPageTransition() },
                                                                 predictivePopTransitionSpec = {
                                                                     val source =
                                                                         targetState.entries.lastOrNull()?.metadata?.get(

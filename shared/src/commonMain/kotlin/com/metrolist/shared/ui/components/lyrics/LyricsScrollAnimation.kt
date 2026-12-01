@@ -10,8 +10,7 @@ package com.metrolist.shared.ui.components.lyrics
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.Easing
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -53,6 +52,13 @@ private const val SUPPRESS_TAIL_MS = 250L
 private const val DEFAULT_FLIP_DURATION_MS = 400L
 private const val MIN_FLIP_DISTANCE_PX = 0.5f
 private const val SHIFT_RING = 32
+
+// crates/ui/src/motion.rs et crates/views/src/chrome/aside.rs de la version Windows.
+private const val ROW_STIFFNESS = 190f
+private const val ROW_DAMPING_RATIO = 0.76f
+private const val ROW_LAG_STAGGER = 0.35f
+private const val ROW_LAG_SPAN = 7f
+private const val ROW_REST = 0.001f
 
 private val springCache = LinkedHashMap<Long, LyPlusSpring>(64)
 private val springCacheLock = SynchronizedObject()
@@ -197,17 +203,15 @@ internal class LyricsItemFlip {
         clearLayers()
     }
 
+    /** [along] va de 0 pour la ligne qui mène à 1 pour la plus éloignée, qui arrive en dernier. */
     fun add(
         scope: CoroutineScope,
         offset: Float,
-        delayMs: Float,
-        spring: LyPlusSpring,
-        elapsedMs: Float = 0f,
+        along: Float,
     ) {
         if (abs(offset) < MIN_FLIP_DISTANCE_PX) return
-        val wait = (delayMs - elapsedMs).coerceAtLeast(0f)
-        val duration = spring.totalMs.roundToInt().coerceAtLeast(1)
-        val easing = Easing { f -> spring.value(f * spring.totalMs) }
+        // Les ressorts de la version Windows : même amortissement, fréquence réduite avec la distance.
+        val frequency = 1f - ROW_LAG_STAGGER * along.coerceIn(0f, 1f)
         val layer = FlipLayer(offset, Animatable(0f))
         layers = layers + layer
         layer.job =
@@ -216,7 +220,11 @@ internal class LyricsItemFlip {
                     withContext(FixedMotionDurationScale) {
                         layer.progress.animateTo(
                             1f,
-                            tween(duration, wait.roundToInt(), easing),
+                            spring(
+                                dampingRatio = ROW_DAMPING_RATIO,
+                                stiffness = ROW_STIFFNESS * frequency * frequency,
+                                visibilityThreshold = ROW_REST,
+                            ),
                         )
                     }
                 } finally {
@@ -340,29 +348,14 @@ internal class LyricsScrollShifter {
             return
         }
         val running = stagger?.takeIf { now < txEndMs }
-        val elapsedMs = if (running != null) (now - txStartMs).coerceAtLeast(0f) else 0f
-        val duration = running?.durationMs ?: lastDurationMs
-        val zeta = running?.zeta ?: lastZeta
-        val spring = lyPlusSpringFor(duration, zeta)
         val toCommit = stagedFlips.toList()
         stagedFlips.clear()
         for (flip in toCommit) {
             val offset = flip.stagedOffset
             flip.stagedOffset = 0f
             if (abs(offset) >= MIN_FLIP_DISTANCE_PX) {
-                val delayMs =
-                    if (!isReflowing && running != null) {
-                        running.steps(flip.lastIndex) * running.delayIncrementMs
-                    } else {
-                        0f
-                    }
-                flip.add(
-                    scope = sc,
-                    offset = offset,
-                    delayMs = delayMs,
-                    spring = spring,
-                    elapsedMs = elapsedMs,
-                )
+                val steps = if (!isReflowing && running != null) running.steps(flip.lastIndex) else 0
+                flip.add(scope = sc, offset = offset, along = steps / ROW_LAG_SPAN)
             }
         }
     }
@@ -425,7 +418,7 @@ internal class LyricsScrollShifter {
         }
         val shift = consumeLayoutShift(flip, index)
         if (abs(shift) < MIN_FLIP_DISTANCE_PX) return
-        scope?.let { flip.add(it, -shift, 0f, lyPlusSpringFor(lastDurationMs, lastZeta)) }
+        scope?.let { flip.add(it, -shift, 0f) }
     }
 
     fun suppress(forMs: Long) {
@@ -476,22 +469,8 @@ internal class LyricsScrollShifter {
         if (abs(totalDelta) < MIN_FLIP_DISTANCE_PX) return
 
         val running = stagger?.takeIf { now < txEndMs }
-        val delayMs =
-            if (!isReflowing && running != null) {
-                running.steps(index) * running.delayIncrementMs
-            } else {
-                0f
-            }
-        val elapsedMs = if (running != null) (now - txStartMs).coerceAtLeast(0f) else 0f
-        val duration = running?.durationMs ?: lastDurationMs
-        val zeta = running?.zeta ?: lastZeta
-        flip.add(
-            scope = sc,
-            offset = totalDelta,
-            delayMs = delayMs,
-            spring = lyPlusSpringFor(duration, zeta),
-            elapsedMs = elapsedMs,
-        )
+        val steps = if (!isReflowing && running != null) running.steps(index) else 0
+        flip.add(scope = sc, offset = totalDelta, along = steps / ROW_LAG_SPAN)
     }
 
     suspend fun runClock() {

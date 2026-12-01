@@ -44,16 +44,17 @@ fun FocusOutlineProvider(
 ) {
     val fallback = LocalIndication.current
     val colors = MaterialTheme.colorScheme
+    val press = remember(colors.onSurface) { OndelyaPressIndication(colors.onSurface) }
     val inputModeManager = LocalInputModeManager.current
     // Retain focus interactions while artwork theme colors animate.
     val color = rememberUpdatedState(colors.primary)
     val contrastColor = rememberUpdatedState(colors.onPrimary)
     val indication =
-        remember(enabled, fallback, inputModeManager) {
+        remember(enabled, fallback, press, inputModeManager) {
             if (enabled) {
                 FocusOutlineIndication(color, contrastColor, inputModeManager)
             } else {
-                fallback
+                press
             }
         }
     CompositionLocalProvider(LocalIndication provides indication, content = content)
