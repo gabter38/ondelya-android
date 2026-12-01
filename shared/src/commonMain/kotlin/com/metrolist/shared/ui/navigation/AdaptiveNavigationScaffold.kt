@@ -2,6 +2,10 @@
 
 package com.metrolist.shared.ui.navigation
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
@@ -353,7 +357,7 @@ fun <T> AdaptiveNavigationScaffold(
                     navigationSuiteType == NavigationSuiteType.WideNavigationRailCollapsed
             )
     val floatingBar = floatingNavigation && navigationSuiteType.isNavigationBar
-    val slimBar = !floatingBar && navigationSuiteType.isShortNavigationBar
+    val slimBar = !floatingBar && navigationSuiteType.isNavigationBar
     val customNavigation = desktopRail || floatingBar || slimBar
     val density = LocalDensity.current
 
@@ -692,7 +696,6 @@ private fun <T> ColumnScope.SlimNavigationBar(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun <T> SlimNavigationBarContent(
     items: List<AdaptiveNavigationItem<T>>,
@@ -702,41 +705,48 @@ private fun <T> SlimNavigationBarContent(
     itemModifier: @Composable (T) -> Modifier,
     isCompact: Boolean,
 ) {
-    ShortNavigationBar(
-        modifier =
-            Modifier
-                .background(containerColor)
-                .windowInsetsPadding(ShortNavigationBarDefaults.windowInsets)
-                .height(56.dp),
-        containerColor = containerColor,
-        windowInsets = WindowInsets(0),
-        arrangement =
-            if (isCompact) {
-                ShortNavigationBarArrangement.EqualWeight
-            } else {
-                ShortNavigationBarArrangement.Centered
-            },
-    ) {
-        items.forEach { item ->
-            val selected = item.key == selectedKey
-            ShortNavigationBarItem(
-                selected = selected,
-                onClick = { onSelect(item.key) },
-                icon = {
+    // Ondelya : la barre à plat de la version Windows, sans l'indicateur en pilule de Material.
+    val colors = MaterialTheme.colorScheme
+    Column(modifier = Modifier.background(colors.surfaceContainerLowest)) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(colors.outlineVariant))
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .windowInsetsPadding(ShortNavigationBarDefaults.windowInsets)
+                    .height(64.dp)
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            items.forEach { item ->
+                val selected = item.key == selectedKey
+                val content = if (selected) colors.onSurface else colors.onSurfaceVariant
+                Column(
+                    modifier =
+                        itemModifier(item.key)
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(if (selected) colors.outline.copy(alpha = 0.4f) else Color.Transparent)
+                            .selectable(selected = selected, role = Role.Tab, onClick = { onSelect(item.key) }),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
                     Icon(
                         imageVector = if (selected) item.selectedIcon else item.icon,
-                        contentDescription = item.label,
+                        contentDescription = null,
+                        tint = content,
+                        modifier = Modifier.size(22.dp),
                     )
-                },
-                label = null,
-                iconPosition =
-                    if (isCompact) {
-                        NavigationItemIconPosition.Top
-                    } else {
-                        NavigationItemIconPosition.Start
-                    },
-                modifier = itemModifier(item.key),
-            )
+                    Text(
+                        text = item.label,
+                        color = content,
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
         }
     }
 }

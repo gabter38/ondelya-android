@@ -2,6 +2,7 @@
 
 package com.metrolist.shared.ui.screens
 
+import androidx.compose.foundation.border
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
@@ -968,27 +969,29 @@ private fun HomeSpeedDialShelf(
     isWide: Boolean = false,
 ) {
     val horizontalPadding = if (isWide) 24.dp else 16.dp
-    val gridState = rememberLazyGridState()
-    DesktopHorizontalScrollControls(gridState) {
-        SpeedDialGrid(
-            items = shelf.items,
-            pinnedIds = shelf.speedDialPinnedIds ?: emptyList(),
-            surprisePinned = shelf.speedDialSurprisePinned ?: false,
-            onItemClick = onItemClick,
-            onShowSpeedDialMenu = onShowSpeedDialMenu,
-            onShowSpeedDialSecondaryMenu = onShowSpeedDialSecondaryMenu,
-            onShowSurpriseMenu = onShowSurpriseMenu,
-            onShowSurpriseSecondaryMenu = onShowSurpriseSecondaryMenu,
-            currentSongId = currentSongId,
-            isPlaying = isPlaying,
-            isItemEnabled = isItemEnabled,
-            isLandscape = isLandscape,
-            surpriseAtEndOfFirstPage = speedDialSurpriseAtEndOfFirstPage,
-            modifier = if (isLandscape) Modifier else Modifier.padding(horizontal = horizontalPadding),
-            contentPadding = if (isLandscape) PaddingValues(horizontal = horizontalPadding) else PaddingValues(0.dp),
-            landscapeMaxItemSize = if (isWide) 170.dp else 136.dp,
-            gridState = gridState,
-        )
+    // Ondelya : la sélection rapide de la version Windows, une liste dans un cadre fin.
+    Column(
+        modifier =
+            Modifier
+                .padding(horizontal = horizontalPadding)
+                .fillMaxWidth()
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(8.dp))
+                .padding(4.dp),
+    ) {
+        shelf.items.take(6).forEach { item ->
+            HomeListItem(
+                item = item,
+                onItemClick = onItemClick,
+                onItemLongClick = onShowSpeedDialMenu,
+                onArtistClick = null,
+                onAlbumClick = null,
+                onPlayAlbum = null,
+                currentSongId = currentSongId,
+                isPlaying = isPlaying,
+                isItemEnabled = isItemEnabled,
+                isWide = isWide,
+            )
+        }
     }
 }
 

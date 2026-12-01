@@ -7,6 +7,7 @@
 
 package com.metrolist.android.ui.components
 
+import com.metrolist.shared.ui.components.OndelyaMiniPlayer
 import android.widget.Toast
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -206,8 +207,8 @@ fun MiniPlayer(
     val isLive = currentSong?.isLive == true || playbackResource?.isLive == true
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val miniPlayerActive = bottomSheetState?.isCollapsed != false && lifecycleState == Lifecycle.State.RESUMED
-    val isExpressiveMiniPlayer = Settings.shared.miniPlayerType == MiniPlayerType.EXPRESSIVE && !useDesktopLayout
-    val isModern = Settings.shared.miniPlayerType == MiniPlayerType.MODERN && !useDesktopLayout
+    val isExpressiveMiniPlayer = false
+    val isModern = false
     val expressiveProgressEnabled = isExpressiveMiniPlayer && Settings.shared.showExpressiveMiniPlayerProgress
     val progressActive = miniPlayerActive && (!isExpressiveMiniPlayer || expressiveProgressEnabled) && !useDesktopLayout && !isLive
     var progressWidthPx by remember { mutableIntStateOf(0) }
@@ -373,6 +374,36 @@ fun MiniPlayer(
                     onSkipPrevious = { playerConnection.skipToPrevious() },
                 ),
     ) {
+        if (!useDesktopLayout) {
+            OndelyaMiniPlayer(
+                song = song,
+                isPlaying = isPlaying,
+                marqueeModifier = marqueeModifier,
+                progress = { progress.value },
+                onTogglePlay = {
+                    hapticManager.toggle(if (isListenTogetherGuest) isMuted else !isPlaying)
+                    if (isListenTogetherGuest) {
+                        playerConnection.setVolume(if (volume > 0.01f) 0f else 1f)
+                    } else {
+                        playerConnection.togglePlayPause()
+                    }
+                },
+                onSkipNext = {
+                    hapticManager.perform(HapticEvent.PRESS)
+                    playerConnection.skipToNext()
+                },
+                onSkipPrevious = { playerConnection.skipToPrevious() },
+                onExpand = {
+                    hapticManager.perform(HapticEvent.PRESS)
+                    onExpand()
+                },
+                canSkipNext = canSkipNext && !isListenTogetherGuest,
+                canSkipPrevious = canSkipPrevious && !isListenTogetherGuest,
+                playbackEnabled = true,
+                error = null,
+            )
+            return
+        }
         if (isExpressiveMiniPlayer) {
             val database: MusicDatabase = koinInject()
             val artist = song.artists.firstOrNull { !it.id.isNullOrBlank() }

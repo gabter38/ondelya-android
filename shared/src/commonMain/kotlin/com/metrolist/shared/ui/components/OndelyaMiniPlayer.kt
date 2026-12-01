@@ -40,7 +40,7 @@ import com.metrolist.shared.ui.icons.MetrolistIcons
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-internal fun OndelyaMiniPlayer(
+fun OndelyaMiniPlayer(
     song: SongItem,
     isPlaying: Boolean,
     marqueeModifier: Modifier,
