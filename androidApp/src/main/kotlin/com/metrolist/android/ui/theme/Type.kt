@@ -11,7 +11,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import com.metrolist.android.R
 import com.metrolist.android.utils.AppFontManager
 import com.metrolist.android.utils.QuickFontManager
 import com.metrolist.shared.settings.FontOption
@@ -26,9 +29,11 @@ fun getAppTypography(): Typography {
     val appFont = Settings.shared.appFont
     val customFontFile = Settings.shared.androidCustomFontFile
     val activeFontId = Settings.shared.androidActiveFontId
-    val font by produceState<FontFamily>(FontFamily.Default, appFont, customFontFile, activeFontId) {
+    val chosen by produceState<FontFamily>(FontFamily.Default, appFont, customFontFile, activeFontId) {
         value = withContext(Dispatchers.IO) { resolveFontFamily(context, appFont, customFontFile, activeFontId) }
     }
+    // Sans police choisie dans les réglages, celle de la version Windows.
+    val font = if (chosen == FontFamily.Default) Inter else chosen
     val typography = MetrolistTypography()
 
     return Typography(
@@ -50,6 +55,14 @@ fun getAppTypography(): Typography {
         labelSmall = typography.labelSmall.copy(fontFamily = font),
     )
 }
+
+private val Inter =
+    FontFamily(
+        Font(R.font.inter_regular, FontWeight.Normal),
+        Font(R.font.inter_medium, FontWeight.Medium),
+        Font(R.font.inter_semibold, FontWeight.SemiBold),
+        Font(R.font.inter_bold, FontWeight.Bold),
+    )
 
 private fun resolveFontFamily(
     context: Context,

@@ -1,0 +1,66 @@
+name: Publication
+
+on:
+  push:
+    branches: [publication]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publication
+  cancel-in-progress: true
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      GH_TOKEN: ${{ github.token }}
+      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Version et notes
+        run: |
+          version=$(sed -n 's/^appVersion=//p' gradle.properties)
+          test -f "notes/$version.md" || { echo "notes/$version.md manque"; exit 1; }
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+      - name: Clé de signature
+        if: env.KEYSTORE_BASE64 != ''
+        env:
+          PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/ondelya.jks"
+          {
+            echo "KEYSTORE_PATH=$RUNNER_TEMP/ondelya.jks"
+            echo "KEYSTORE_PASSWORD=$PASSWORD"
+            echo "KEY_ALIAS=$ALIAS"
+            echo "KEY_PASSWORD=$KEY_PASS"
+          } >> "$GITHUB_ENV"
+      - name: Compilation
+        run: ./gradlew :androidApp:assembleRelease --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk-${{ env.VERSION }}
+          path: androidApp/build/outputs/apk/**/*.apk
+          if-no-files-found: error
+      # Sans la clé, l'APK ne s'installerait pas par-dessus l'application : rien n'est publié.
+      - name: Préversion
+        if: env.KEYSTORE_BASE64 != ''
+        run: |
+          apk=$(find androidApp/build/outputs/apk -name '*.apk' | grep -i universal | head -1)
+          test -n "$apk" || apk=$(find androidApp/build/outputs/apk -name '*.apk' | head -1)
+          cp "$apk" Ondelya.apk
+          sha256sum Ondelya.apk > SHA256SUMS
+          gh release create "v$VERSION" Ondelya.apk SHA256SUMS --title "Ondelya $VERSION" --notes-file "notes/$VERSION.md" --target "$GITHUB_SHA" --prerelease

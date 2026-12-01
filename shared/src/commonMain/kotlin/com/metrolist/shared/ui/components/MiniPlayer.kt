@@ -137,6 +137,25 @@ fun MiniPlayer(
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val active = isActive && lifecycleState == Lifecycle.State.RESUMED
     val marqueeModifier = rememberTrackMarquee(song.id, active, 3_000L)
+    OndelyaMiniPlayer(
+        song = song,
+        isPlaying = isPlaying,
+        marqueeModifier = marqueeModifier,
+        progress = { if (durationMs > 0L) (positionMs().toFloat() / durationMs).coerceIn(0f, 1f) else 0f },
+        onTogglePlay = {
+            haptics.toggle(!isPlaying)
+            onTogglePlay()
+        },
+        onSkipNext = onSkipNext,
+        onSkipPrevious = onSkipPrevious,
+        onExpand = onExpand,
+        canSkipNext = canSkipNext && playbackEnabled,
+        canSkipPrevious = canSkipPrevious && playbackEnabled,
+        playbackEnabled = playbackEnabled,
+        error = error,
+        modifier = modifier,
+    )
+    return
     if (Settings.shared.miniPlayerType == MiniPlayerType.EXPRESSIVE) {
         val pixelSensitivity = (173f - Settings.shared.swipeSensitivity.coerceIn(0f, 100f)) / 100f
         ExpressiveMiniPlayer(

@@ -45,6 +45,7 @@ import com.metrolist.shared.ui.theme.DefaultThemeColor
 import com.metrolist.shared.ui.theme.MetrolistShapes
 import com.metrolist.shared.ui.theme.ThemeColorExtractor
 import com.metrolist.shared.ui.theme.animateColorScheme
+import com.metrolist.shared.ui.theme.ondelyaColorScheme
 import com.metrolist.shared.ui.theme.orIfIllegible
 import com.metrolist.shared.ui.theme.pureBlack
 import com.metrolist.shared.ui.theme.themeColorScheme
@@ -73,48 +74,9 @@ fun MetrolistTheme(
         }
     }
     val isTv = remember(context) { context.isAndroidTv() }
-    val paletteStyle = Settings.shared.themePaletteStyle
 
-    val useSystemDynamicColor = dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-
-    val contrast = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) rememberSystemContrast(context) else 0f
-
-    val baseColorScheme =
-        if (useSystemDynamicColor) {
-            val configuration = LocalConfiguration.current
-            val wallpaperSeed = colorResource(android.R.color.system_accent1_500)
-            remember(context, configuration, darkTheme, contrast, paletteStyle, wallpaperSeed) {
-                val generated = { themeColorScheme(wallpaperSeed, darkTheme, paletteStyle, contrast.toDouble()) }
-                if (paletteStyle == ThemePaletteStyle.TONAL_SPOT) {
-                    systemDynamicColorScheme(context, darkTheme).orIfIllegible(darkTheme) {
-                        Timber.w("System dynamic colors are illegible on %s; generating from the wallpaper seed", Build.MANUFACTURER)
-                        generated()
-                    }
-                } else {
-                    generated()
-                }
-            }
-        } else {
-            val generateScheme = {
-                themeColorScheme(themeColor, darkTheme, paletteStyle, contrast.toDouble())
-            }
-            key(darkTheme, contrast) {
-                val initial = remember { (themeColor to paletteStyle) to generateScheme() }
-                val scheme by produceState(
-                    initialValue = initial.second,
-                    key1 = themeColor,
-                    key2 = paletteStyle,
-                ) {
-                    value =
-                        if (initial.first == (themeColor to paletteStyle)) {
-                            initial.second
-                        } else {
-                            withContext(Dispatchers.Default) { generateScheme() }
-                        }
-                }
-                scheme
-            }
-        }
+    // Les couleurs de la version Windows, quels que soient le fond d'écran et la pochette.
+    val baseColorScheme = ondelyaColorScheme(darkTheme)
 
     val colorScheme =
         remember(baseColorScheme, pureBlack, darkTheme) {
