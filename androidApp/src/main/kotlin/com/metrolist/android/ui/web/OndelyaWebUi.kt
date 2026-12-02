@@ -307,7 +307,13 @@ private class OndelyaBridge(
 
             "update" -> {
                 val context = view.context
+                var extra: JSONObject? = null
                 when (args.optString("a")) {
+                    "check" -> {
+                        AppUpdateManager.check(context)
+                        extra = JSONObject(updateJson(AppUpdateManager.state.value))
+                    }
+
                     "install" -> {
                         val state = AppUpdateManager.state.value
                         if (state is AppUpdateState.Downloaded) {
@@ -330,7 +336,7 @@ private class OndelyaBridge(
                         if (release != null) AppUpdateManager.download(context, release)
                     }
                 }
-                JSONObject()
+                extra ?: JSONObject()
             }
 
             "whatsnew" -> {

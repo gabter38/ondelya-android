@@ -366,6 +366,13 @@ async function render(){
     if(!cur.q){el.innerHTML=`<div class="label rise">Parcourir</div><div class="grid" style="gap:8px">${TOPS.map((t,k)=>`<div class="tile b tap rise" ${rise(k)} data-q="${esc(t)}"><div class="cv"></div>${esc(t)}</div>`).join('')}</div>`;
      el.querySelectorAll('.tile').forEach(async t=>{const q=t.dataset.q;let u=(store.get('tp')||{})[q];if(!u){const r=await native('search',{q});u=((r.items||[]).find(x=>x.img)||{}).img;if(u){const m=store.get('tp')||{};m[q]=u;store.set('tp',m)}}if(u)t.querySelector('.cv').style.backgroundImage=`url('${u}')`})}
     else{const r=await native('search',{q:cur.q});lists.search=r.items||[];el.innerHTML=lists.search.length?lists.search.map((x,k)=>rowHTML(x,k,'search')).join(''):'<div class="empty">Aucun résultat</div>'}}
+  else if(cur.v==='settings'){const a=await native('account');const ab=await native('about');
+    const srow=(id,t,sub2,ic)=>`<div class="row b tap rise" ${rise(1)} data-set="${id}" style="border:1px solid #262626;margin-bottom:8px;padding:12px;background:#0f0f0f"><div class="cv" style="width:40px;height:40px;display:flex;align-items:center;justify-content:center;background:#171717">${I(ic)}</div><div class="t"><b>${t}</b><span>${sub2}</span></div>${I('chevron-right')}</div>`;
+    el.innerHTML=`<h1 class="rise">Paramètres</h1><div class="row rise" ${rise(0)} style="margin-bottom:14px"><div class="cv" style="border-radius:50%;width:56px;height:56px" ${img(a.img)}></div><div class="t"><b>${esc(a.signedIn?(a.name||'Compte YouTube Music'):'Non connecté')}</b><span>${esc(a.email||'')}</span></div></div>`
+     +srow('accounts','Comptes et plateformes','YouTube Music, Spotify, Tidal, Subsonic, Jellyfin','circle-user-round')
+     +srow('upd','Rechercher une mise à jour','Version installée : '+esc(ab.version||''),'refresh-cw')
+     +srow('about','À propos','Licence GPL-3.0 · github.com/gabter38/ondelya-android','info')
+     +(a.signedIn?srow('out','Se déconnecter de YouTube Music','Efface la session sur ce téléphone','log-out'):'')}
   else if(cur.v==='plat'){const r=await native('platlist',{p:cur.p});
     el.innerHTML=`<h1 class="rise">${PN[cur.p]}</h1>`+(r.error?`<div class="empty">${esc(r.error)}<br><small>Reconnecte-toi depuis la page Comptes</small></div>`:(r.items||[]).map((x,k)=>`<div class="row b tap rise" ${rise(k)} data-pl="${esc(x.id)}"><div class="cv" ${img(x.img)}></div><div class="t"><b>${esc(x.name)}</b><span>${x.count>=0?x.count+' titres':'Importer'}</span></div></div>`).join(''))+`<div class="row b tap" id="platout" style="margin-top:18px;border:1px solid #262626;padding:12px"><div class="t"><b>Se déconnecter de ${PN[cur.p]}</b></div></div>`}
   else if(cur.v==='import'){el.innerHTML=`<div class="empty"><span class="spin">${I('loader-circle')}</span><br><br>Import en cours…<br><small>On retrouve chaque titre sur YouTube Music</small></div>`;
@@ -386,8 +393,8 @@ async function render(){
       else h+=`<div class="label">${esc(sec.title)}</div><div class="shelf">${sec.items.map((x,k)=>cardHTML(x,base+k,'artist')).join('')}</div>`});
     el.innerHTML=h}
   else if(cur.v==='account'){const a=await native('account');const ab=await native('about');const P=await native('plat');
-    const prow=(id,name,state,ok,dead)=>`<div class="row b tap rise" ${rise(1)} ${dead?'':`data-plat="${id}"`} style="border:1px solid #262626;margin-bottom:8px;padding:12px;background:#0f0f0f"><div class="cv" style="width:40px;height:40px;display:flex;align-items:center;justify-content:center;background:#171717">${I('music')}</div><div class="t"><b>${name}</b><span style="${ok?'color:#4ade80':''}">${state}</span></div>${dead?'':I('chevron-right')}</div>`;
-    const plat=(ic,name,state,ok,id)=>`<div class="row b tap rise" ${rise(1)} ${id?`id="${id}"`:''} style="border:1px solid #262626;margin-bottom:8px;padding:12px;background:#0f0f0f"><div class="cv" style="width:40px;height:40px;display:flex;align-items:center;justify-content:center;background:#171717">${I(ic)}</div><div class="t"><b>${name}</b><span style="${ok?'color:#4ade80':''}">${state}</span></div>${id?I('chevron-right'):''}</div>`;
+    const prow=(id,name,state,ok,dead)=>`<div class="row b tap rise" ${rise(1)} ${dead?'':`data-plat="${id}"`} style="border:1px solid #262626;margin-bottom:8px;padding:12px;background:#0f0f0f"><div class="cv" style="width:40px;height:40px;display:flex;align-items:center;justify-content:center;background:#171717">${LOGO[id]||I('music')}</div><div class="t"><b>${name}</b><span style="${ok?'color:#4ade80':''}">${state}</span></div>${dead?'':I('chevron-right')}</div>`;
+    const plat=(ic,name,state,ok,id)=>`<div class="row b tap rise" ${rise(1)} ${id?`id="${id}"`:''} style="border:1px solid #262626;margin-bottom:8px;padding:12px;background:#0f0f0f"><div class="cv" style="width:40px;height:40px;display:flex;align-items:center;justify-content:center;background:#171717">${LOGO.ytm}</div><div class="t"><b>${name}</b><span style="${ok?'color:#4ade80':''}">${state}</span></div>${id?I('chevron-right'):''}</div>`;
     el.innerHTML=`<h1 class="rise">Comptes</h1>`
      +(a.signedIn?`<div class="row rise" ${rise(0)} style="margin-bottom:12px"><div class="cv" style="border-radius:50%;width:52px;height:52px" ${img(a.img)}></div><div class="t"><b>${esc(a.name||'Compte YouTube Music')}</b><span>${esc(a.email||'')}</span></div></div>`:'')
      +plat('music','YouTube Music',a.signedIn?'Connecté':'Se connecter',a.signedIn,a.signedIn?'logout':'login')
@@ -403,6 +410,16 @@ async function render(){
 }
 const go=(v,p={})=>{dir='push';stack.push({v,...p});render()};
 const PN={spotify:'Spotify',tidal:'Tidal',subsonic:'Subsonic',jellyfin:'Jellyfin'};
+const LOGO={
+ ytm:'<svg viewBox="0 0 24 24" width="28" height="28"><circle cx="12" cy="12" r="11" fill="#ff0033"/><circle cx="12" cy="12" r="6.2" fill="none" stroke="#fff" stroke-width="1.4"/><path d="M10.3 8.9v6.2l5.2-3.1z" fill="#fff"/></svg>',
+ spotify:'<svg viewBox="0 0 24 24" width="28" height="28"><circle cx="12" cy="12" r="11" fill="#1ed760"/><g fill="none" stroke="#000" stroke-linecap="round"><path d="M5.8 9c4.1-1.2 8.7-.8 12.4 1.3" stroke-width="1.9"/><path d="M6.6 12.5c3.4-.9 6.9-.6 9.9 1.1" stroke-width="1.6"/><path d="M7.4 15.6c2.6-.6 5-.4 7.2.9" stroke-width="1.4"/></g></svg>',
+ tidal:'<svg viewBox="0 0 24 24" width="28" height="28"><g fill="#fff"><path d="M12 3l3 3-3 3-3-3z"/><path d="M6 9l3 3-3 3-3-3z"/><path d="M18 9l3 3-3 3-3-3z"/><path d="M12 15l3 3-3 3-3-3z"/></g></svg>',
+ subsonic:'<svg viewBox="0 0 24 24" width="28" height="28"><rect width="24" height="24" rx="6" fill="#e8590c"/><g fill="#fff"><rect x="5" y="10" width="2.4" height="5" rx="1.2"/><rect x="9" y="6" width="2.4" height="12" rx="1.2"/><rect x="13" y="8" width="2.4" height="8" rx="1.2"/><rect x="17" y="11" width="2.4" height="4" rx="1.2"/></g></svg>',
+ jellyfin:'<svg viewBox="0 0 24 24" width="28" height="28"><defs><linearGradient id="jg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#aa5cc3"/><stop offset="1" stop-color="#00a4dc"/></linearGradient></defs><path fill-rule="evenodd" fill="url(#jg)" d="M12 2C10 2 3.5 14 4.5 16s5 3 7.5 3 6.500-1 7.500-3S14 2 12 2zm0 5.500c1 0 4 5 3.500 6S13.500 14.500 12 14.500s-3-.5-3.500-1.500S11 7.500 12 7.500z"/></svg>',
+ deezer:'<svg viewBox="0 0 24 24" width="28" height="28"><rect x="1" y="17" width="4" height="3" fill="#40ab5d"/><rect x="6" y="17" width="4" height="3" fill="#40ab5d"/><rect x="6" y="13" width="4" height="3" fill="#3c8ea8"/><rect x="11" y="17" width="4" height="3" fill="#40ab5d"/><rect x="11" y="13" width="4" height="3" fill="#3c8ea8"/><rect x="11" y="9" width="4" height="3" fill="#5a52a0"/><rect x="16" y="17" width="4" height="3" fill="#40ab5d"/><rect x="16" y="13" width="4" height="3" fill="#3c8ea8"/><rect x="16" y="9" width="4" height="3" fill="#5a52a0"/><rect x="16" y="5" width="4" height="3" fill="#ef5466"/></svg>',
+ apple:'<svg viewBox="0 0 24 24" width="28" height="28"><rect width="24" height="24" rx="6" fill="#fa243c"/><path d="M15.500 5.500v8.400a2.300 2.300 0 11-1.300-2V7.800l-4.600 1v7.100a2.300 2.300 0 11-1.300-2V7.400z" fill="#fff"/></svg>',
+ plex:'<svg viewBox="0 0 24 24" width="28" height="28"><path d="M8 2h5l5 10-5 10H8l5-10z" fill="#e5a00d"/></svg>'};
+
 function psheet(html){let d=$('#psheet');if(!d){d=document.createElement('div');d.id='psheet';d.style.cssText='position:fixed;inset:0;z-index:90;background:#000a;display:flex;align-items:flex-end';d.addEventListener('click',e=>{if(e.target===d)pclose()});document.body.appendChild(d)}
  d.innerHTML=`<div style="width:100%;background:#0f0f0f;border-top:1px solid #262626;padding:22px 20px calc(22px + env(safe-area-inset-bottom));animation:rise 260ms var(--spring)">${html}</div>`}
 function pclose(){const d=$('#psheet');if(d)d.remove();platTick=0}
@@ -484,11 +501,17 @@ window.addEventListener('resize',movePill);
 function shut(){$('#drawer').classList.remove('on');$('#scrim').classList.remove('on')}
 /* ---------- événements ---------- */
 document.addEventListener('pointerdown',e=>{const t=e.target.closest('.tap');if(!t)return;const r=t.getBoundingClientRect();t.style.setProperty('--x',(e.clientX-r.left)+'px');t.style.setProperty('--y',(e.clientY-r.top)+'px');t.classList.remove('go');void t.offsetWidth;t.classList.add('go')},{passive:true});
-document.addEventListener('click',e=>{const t=e.target.closest('#pclose,[data-plat],[data-pl],#platout,#pf-go,#savepl,#login,#logout,[data-go],[data-open],[data-play],[data-playall],[data-a],[data-q],[data-tab],#menu,#back,#acct,#scrim,#open,#mini,#closef');if(!t)return;
+document.addEventListener('click',e=>{const t=e.target.closest('[data-set],#pclose,[data-plat],[data-pl],#platout,#pf-go,#savepl,#login,#logout,[data-go],[data-open],[data-play],[data-playall],[data-a],[data-q],[data-tab],#menu,#back,#acct,#scrim,#open,#mini,#closef');if(!t)return;
  if(t.id==='menu'){$('#drawer').classList.add('on');$('#scrim').classList.add('on');return}
  if(t.id==='scrim'){shut();return}
  if(t.id==='back'){window.__back();return}
- if(t.id==='acct'){shut();go('account');return}
+ if(t.id==='acct'){shut();go('settings');return}
+ if(t.dataset.set){const k=t.dataset.set;
+  if(k==='accounts'){go('account');return}
+  if(k==='about'){toast('Ondelya · licence GPL-3.0');return}
+  if(k==='out'){native('logout').then(()=>{toast('Déconnecté');avatar();render()});return}
+  if(k==='upd'){toast('Recherche en cours…');native('update',{a:'check'}).then(r=>{if(r&&r.kind==='available'||r&&r.kind==='downloading'||r&&r.kind==='ready')toast('Mise à jour '+(r.version||'')+' trouvée');else toast('Ondelya est à jour')});return}
+  return}
  if(t.id==='pclose'){pclose();return}
  if(t.dataset.plat){platTap(t.dataset.plat);return}
  if(t.id==='pf-go'){platGo(t.dataset.pid);return}
