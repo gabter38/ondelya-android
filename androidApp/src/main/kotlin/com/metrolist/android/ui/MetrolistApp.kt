@@ -1674,7 +1674,7 @@ fun MetrolistApp(
                                                         }
                                                     CompositionLocalProvider(LocalHostDefaultProvider provides routeHostDefaults) {
                                                         RootExitBackHandler(
-                                                            enabled = !navigator.canGoBack && !playerHandlesBack,
+                                                            enabled = false,
                                                             onExit = onExitApp,
                                                         )
                                                         NavSharedTransitionLayout(Modifier.fillMaxSize(), Alignment.TopCenter) {

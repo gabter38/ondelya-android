@@ -10,6 +10,11 @@
 
 package com.metrolist.android.ui.web
 
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.async
+import java.net.URL
+import java.net.HttpURLConnection
 import com.metrolist.shared.auth.AuthManager
 import com.metrolist.android.BuildConfig
 import android.annotation.SuppressLint
@@ -267,6 +272,8 @@ private class OndelyaBridge(
                 JSONObject().put("lrc", result?.lyrics.orEmpty())
             }
 
+            "import" -> importLink(args.getString("url"))
+
             "login" -> {
                 view.post { onLogin() }
                 JSONObject()
@@ -347,4 +354,104 @@ private fun YTItem.toJson(): JSONObject {
             else -> put("t", "other")
         }
     }
+}
+
+private fun httpGet(url: String): String {
+    val connection = URL(url).openConnection() as HttpURLConnection
+    connection.setRequestProperty("User-Agent", "Mozilla/5.0")
+    connection.setRequestProperty("Accept-Language", "fr")
+    connection.connectTimeout = 15_000
+    connection.readTimeout = 25_000
+    return connection.inputStream.bufferedReader().use { it.readText() }
+}
+
+private val SPOTIFY_LINK = Regex("""open\.spotify\.com/(?:intl-[a-z]+/)?(playlist|album|track)/([A-Za-z0-9]+)""")
+private val DEEZER_LINK = Regex("""deezer\.com/(?:[a-z]{2}/)?(playlist|album|track)/(\d+)""")
+private const val NEXT_DATA = "<script id=\"__NEXT_DATA__\" type=\"application/json\">"
+
+/** Lit une playlist, un album ou un titre Spotify ou Deezer, puis retrouve chaque titre sur YouTube Music. */
+private suspend fun importLink(url: String): JSONObject {
+    val wanted = mutableListOf<Pair<String, String>>()
+    var name = ""
+    var cover: String? = null
+    val spotify = SPOTIFY_LINK.find(url)
+    val deezer = DEEZER_LINK.find(url)
+    when {
+        spotify != null -> {
+            val (kind, id) = spotify.destructured
+            val page = httpGet("https://open.spotify.com/embed/$kind/$id")
+            val json = page.substringAfter(NEXT_DATA, "").substringBefore("</script>")
+            if (json.isBlank()) return JSONObject().put("error", "Spotify n'a pas donné cette page")
+            val entity =
+                JSONObject(json)
+                    .getJSONObject("props")
+                    .getJSONObject("pageProps")
+                    .getJSONObject("state")
+                    .getJSONObject("data")
+                    .getJSONObject("entity")
+            name = entity.optString("name", entity.optString("title"))
+            cover = entity.optJSONObject("coverArt")?.optJSONArray("sources")?.optJSONObject(0)?.optString("url")
+            val list = entity.optJSONArray("trackList")
+            if (list != null) {
+                for (k in 0 until list.length()) {
+                    val song = list.getJSONObject(k)
+                    val artist = song.optString("subtitle").replace('\u00a0', ' ').substringBefore(",").trim()
+                    wanted += song.optString("title") to artist
+                }
+            } else {
+                val artist = entity.optJSONArray("artists")?.optJSONObject(0)?.optString("name").orEmpty()
+                wanted += entity.optString("title") to artist
+            }
+        }
+
+        deezer != null -> {
+            val (kind, id) = deezer.destructured
+            val about = JSONObject(httpGet("https://api.deezer.com/$kind/$id"))
+            name = about.optString("title")
+            cover = about.optString("picture_big").ifBlank { about.optString("cover_big") }.ifBlank { null }
+            when (kind) {
+                "track" -> wanted += about.optString("title") to about.optJSONObject("artist")?.optString("name").orEmpty()
+                else -> {
+                    val data =
+                        if (kind == "playlist") {
+                            JSONObject(httpGet("https://api.deezer.com/playlist/$id/tracks?limit=1000")).optJSONArray("data")
+                        } else {
+                            about.optJSONObject("tracks")?.optJSONArray("data")
+                        }
+                    val owner = about.optJSONObject("artist")?.optString("name").orEmpty()
+                    if (data != null) {
+                        for (k in 0 until data.length()) {
+                            val song = data.getJSONObject(k)
+                            wanted += song.optString("title") to (song.optJSONObject("artist")?.optString("name") ?: owner)
+                        }
+                    }
+                }
+            }
+        }
+
+        else -> return JSONObject().put("error", "Lien non reconnu : colle un lien Spotify ou Deezer")
+    }
+    if (wanted.isEmpty()) return JSONObject().put("error", "Aucun titre dans ce lien")
+    val repo = GlobalYouTubeRepository.instance
+    val found =
+        coroutineScope {
+            wanted.chunked(6).flatMap { chunk ->
+                chunk
+                    .map { (title, artist) ->
+                        async {
+                            runCatching {
+                                val songs = repo.search("$title $artist").filterIsInstance<SongItem>()
+                                val core = title.substringBefore("(").substringBefore(" - ").trim().lowercase()
+                                songs.firstOrNull { it.title.lowercase().contains(core) } ?: songs.firstOrNull()
+                            }.getOrNull()
+                        }
+                    }.awaitAll()
+            }
+        }
+    val songs = found.filterNotNull().distinctBy { it.id }
+    return JSONObject()
+        .put("title", name)
+        .put("img", cover.orEmpty())
+        .put("missed", wanted.size - found.count { it != null })
+        .put("items", JSONArray(songs.map { it.toJson() }))
 }
