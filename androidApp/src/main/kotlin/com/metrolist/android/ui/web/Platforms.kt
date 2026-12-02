@@ -118,6 +118,35 @@ object Platforms {
             )
     }
 
+    /** Écoute le retour de Spotify sur 127.0.0.1:8989, la même adresse que sur Windows. */
+    fun spotifyListen(): java.net.ServerSocket =
+        java.net.ServerSocket(8989, 1, java.net.InetAddress.getByName("127.0.0.1")).also { it.soTimeout = 240_000 }
+
+    /** Attend que Spotify renvoie la personne, puis termine la connexion. */
+    fun spotifyAccept(
+        context: Context,
+        server: java.net.ServerSocket,
+    ): Boolean {
+        server.use {
+            while (true) {
+                val client = it.accept()
+                client.use { socket ->
+                    val line = socket.getInputStream().bufferedReader().readLine().orEmpty()
+                    val target = line.substringAfter(" ").substringBefore(" ")
+                    val code = android.net.Uri.parse("http://127.0.0.1$target").getQueryParameter("code")
+                    val page = "<html><head><meta name=viewport content='width=device-width'></head><body style='background:#070707;color:#fafafa;font-family:sans-serif;text-align:center;padding:60px 20px'><h2>Ondelya</h2><p>${if (code != null) "Connexion réussie. Tu peux revenir à Ondelya." else "Connexion annulée."}</p></body></html>"
+                    val bytes = page.toByteArray()
+                    socket.getOutputStream().apply {
+                        write("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: ${bytes.size}\r\nConnection: close\r\n\r\n".toByteArray())
+                        write(bytes)
+                        flush()
+                    }
+                    if (target.startsWith("/login")) return code != null && spotifyFinish(context, code)
+                }
+            }
+        }
+    }
+
     fun spotifyFinish(
         context: Context,
         code: String,
@@ -200,6 +229,28 @@ object Platforms {
                 title to (track.optJSONArray("artists")?.optJSONObject(0)?.optString("name").orEmpty())
             }
         }
+
+    /** Des paroles synchronisées trouvées sur lrclib.net, quand la source principale n'en donne pas. */
+    fun lyricsFallback(
+        title: String,
+        artist: String,
+        seconds: Long?,
+    ): String {
+        fun synced(json: JSONObject) = json.optString("syncedLyrics").takeIf { it.isNotBlank() && it != "null" }
+        val base = "https://lrclib.net/api"
+        val direct =
+            runCatching {
+                getJson("$base/get?track_name=${enc(title)}&artist_name=${enc(artist)}" + (seconds?.let { "&duration=$it" } ?: ""))
+            }.getOrNull()?.let(::synced)
+        if (direct != null) return direct
+        val list =
+            runCatching {
+                val (code, text) = http("$base/search?q=${enc("$title $artist")}")
+                if (code >= 400) JSONArray() else JSONArray(text)
+            }.getOrDefault(JSONArray())
+        for (k in 0 until list.length()) list.optJSONObject(k)?.let(::synced)?.let { return it }
+        return ""
+    }
 
     // ---------- Tidal (connexion par code, comme sur Windows) ----------
 

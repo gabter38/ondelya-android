@@ -37,14 +37,14 @@ h1{font-size:22px;font-weight:700;margin-bottom:12px;display:flex;justify-conten
 .sq{width:36px;height:34px;border:1px solid var(--line);border-radius:9px;display:flex;align-items:center;justify-content:center}
 .box{border:1px solid var(--line);border-radius:10px;padding:4px;margin-bottom:22px;background:linear-gradient(180deg,#0f0f0f,#0b0b0b)}
 .row{display:flex;align-items:center;gap:12px;padding:6px 7px;border-radius:8px}.row:active{background:#50505033}
-.cv{width:45px;height:45px;border-radius:6px;flex:none;background:#1b1b1b center/cover no-repeat;box-shadow:0 1px 0 #ffffff0d inset}
+.cv{width:45px;height:45px;border-radius:6px;flex:none;background:#1b1b1b center/cover no-repeat;box-shadow:0 1px 0 #ffffff0d inset;position:relative}.cv::after,#big::after{content:"";position:absolute;top:5%;right:5%;width:20%;max-width:36px;aspect-ratio:1;background:url(mark.png) center/contain no-repeat;opacity:.5;pointer-events:none}
 .t{min-width:0;flex:1}.t b,.t span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:400}.t span{color:var(--muted);font-size:12.5px;margin-top:3px}
 .t b{font-weight:500}
 .shelf{display:flex;gap:12px;overflow-x:auto;margin:0 -14px 22px;padding:2px 14px 6px;scrollbar-width:none;scroll-snap-type:x proximity}.shelf::-webkit-scrollbar{display:none}
 .card{flex:none;width:148px;scroll-snap-align:start}.card .cv{width:148px;height:148px;border-radius:10px;box-shadow:0 8px 24px #0006}.card b{display:block;margin-top:8px;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.card span{display:block;color:var(--muted);font-size:12.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px 12px}.grid .card{width:auto}.grid .card .cv{width:100%;height:auto;aspect-ratio:1}
 .label{color:var(--muted);font-weight:600;font-size:13px;margin-bottom:10px}
-.tile{display:flex;align-items:center;gap:10px;background:#171717;border-radius:10px;padding:8px;font-weight:600;font-size:13px;line-height:1.25}.tile .cv{width:36px;height:36px;background:linear-gradient(135deg,#3a3a3a,#1e1e1e)}
+.tile{display:flex;align-items:center;gap:10px;background:#171717;border-radius:10px;padding:8px;font-weight:600;font-size:13px;line-height:1.25}.tile .cv{width:52px;height:52px;border-radius:8px;background:linear-gradient(135deg,#3a3a3a,#1e1e1e) center/cover no-repeat}
 .head{display:flex;gap:14px;align-items:center;margin-bottom:14px}.head .cv{width:112px;height:112px;border-radius:10px;box-shadow:0 12px 32px #0008}.head small{color:var(--muted);font-size:12.5px}.head h2{font-size:26px;margin:4px 0 6px;line-height:1.1}
 .actions{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}.play{background:#fafafa;color:#171717;border-radius:10px;height:40px;padding:0 24px;display:flex;align-items:center;gap:8px;font-weight:600}.actions .sq{height:40px;width:48px}
 .th,.tr{display:flex;align-items:center;gap:10px;margin:0 -14px;padding:0 14px;border-bottom:1px solid #262626b3}
@@ -362,13 +362,15 @@ async function render(){
     const saved=store.get('pl')||[];if(saved.length){lists.saved=saved;h+=`<h1>Tes playlists importées</h1><div class="shelf">${saved.map((x,k)=>cardHTML({title:x.title,sub:x.items.length+' titres',img:(x.items[0]||{}).img},k,'saved')).join('')}</div>`}
     el.innerHTML=h||'<div class="empty">Rien à afficher pour le moment.<br>Connecte-toi dans <b>Compte</b> pour retrouver ta musique.</div>'}
   else if(cur.v==='search'){
-    if(!cur.q){el.innerHTML=`<div class="label rise">Parcourir</div><div class="grid" style="gap:8px">${TOPS.map((t,k)=>`<div class="tile b tap rise" ${rise(k)} data-q="${esc(t)}"><div class="cv"></div>${esc(t)}</div>`).join('')}</div>`}
+    if(!cur.q){el.innerHTML=`<div class="label rise">Parcourir</div><div class="grid" style="gap:8px">${TOPS.map((t,k)=>`<div class="tile b tap rise" ${rise(k)} data-q="${esc(t)}"><div class="cv"></div>${esc(t)}</div>`).join('')}</div>`;
+     el.querySelectorAll('.tile').forEach(async t=>{const q=t.dataset.q;let u=(store.get('tp')||{})[q];if(!u){const r=await native('search',{q});u=((r.items||[]).find(x=>x.img)||{}).img;if(u){const m=store.get('tp')||{};m[q]=u;store.set('tp',m)}}if(u)t.querySelector('.cv').style.backgroundImage=`url('${u}')`})}
     else{const r=await native('search',{q:cur.q});lists.search=r.items||[];el.innerHTML=lists.search.length?lists.search.map((x,k)=>rowHTML(x,k,'search')).join(''):'<div class="empty">Aucun résultat</div>'}}
   else if(cur.v==='plat'){const r=await native('platlist',{p:cur.p});
     el.innerHTML=`<h1 class="rise">${PN[cur.p]}</h1>`+(r.error?`<div class="empty">${esc(r.error)}<br><small>Reconnecte-toi depuis la page Comptes</small></div>`:(r.items||[]).map((x,k)=>`<div class="row b tap rise" ${rise(k)} data-pl="${esc(x.id)}"><div class="cv" ${img(x.img)}></div><div class="t"><b>${esc(x.name)}</b><span>${x.count>=0?x.count+' titres':'Importer'}</span></div></div>`).join(''))+`<div class="row b tap" id="platout" style="margin-top:18px;border:1px solid #262626;padding:12px"><div class="t"><b>Se déconnecter de ${PN[cur.p]}</b></div></div>`}
   else if(cur.v==='import'){el.innerHTML=`<div class="empty"><span class="spin">${I('loader-circle')}</span><br><br>Import en cours…<br><small>On retrouve chaque titre sur YouTube Music</small></div>`;
     const r=await (cur.p?native('platopen',{p:cur.p,id:cur.pid}):native('import',{url:cur.url}));if(r.error||!(r.items||[]).length){el.innerHTML=`<div class="empty">Import impossible.<br><small>${esc(r.error||'Aucun titre retrouvé')}</small></div>`;return}
     cur.result=r;ctx=r.items;lists.imp=r.items;
+    if((r.missedList||[]).length)setTimeout(()=>psheet(`<h2 style="margin:0 0 8px">${r.missedList.length} titre${r.missedList.length>1?'s':''} introuvable${r.missedList.length>1?'s':''}</h2><div style="color:#919191;margin-bottom:10px">Ces titres n'ont pas été retrouvés sur YouTube Music :</div><div style="max-height:40vh;overflow:auto;line-height:1.6;margin-bottom:14px">${r.missedList.map(x=>'· '+esc(x)).join('<br>')}</div><div class="play b" id="pclose" style="justify-content:center">OK</div>`),500);
     el.innerHTML=`<div class="head"><div class="cv" ${img(r.img||(r.items[0]||{}).img)}></div><div><small>Import</small><h2>${esc(r.title)}</h2><small>${r.items.length} titres retrouvés${r.missed?` · ${r.missed} introuvables`:''}</small></div></div>
     <div class="actions"><div class="play b" data-playall="0">${I('play-filled')}Lire</div><div class="sq b" data-playall="1">${I('shuffle')}</div><div class="play b" id="savepl" style="background:#171717;color:#fafafa;border:1px solid #262626">${I('plus')}Enregistrer</div></div>`+r.items.map((x,k)=>`<div class="tr b rise" ${rise(k)} data-play="${k}"><span class="n">${k+1}</span><div class="cv" ${img(x.img)}></div><div class="t"><b>${esc(x.title)}</b><span>${esc(x.sub)}</span></div></div>`).join('')}
   else if(['recents','titles','albums','artists'].includes(cur.v)){
@@ -406,7 +408,7 @@ function pclose(){const d=$('#psheet');if(d)d.remove();platTick=0}
 let platTick=0;
 async function platTap(id){const P=await native('plat');
  if(P[id]&&P[id].on){go('plat',{p:id});return}
- if(id==='spotify'){native('login',{p:'spotify'});return}
+ if(id==='spotify'){toast('Termine la connexion dans le navigateur, puis reviens ici');native('login',{p:'spotify'}).then(r=>{if(r.ok){toast('Spotify connecté');render()}else toast(r.error||'Connexion Spotify annulée')});return}
  if(id==='tidal'){const r=await native('platconnect',{p:'tidal'});if(r.error){toast(r.error);return}
   psheet(`<h2 style="margin:0 0 8px">Connexion à Tidal</h2><div style="color:#919191;line-height:1.6">La page Tidal s'est ouverte. Entre ce code si on te le demande :</div><div style="font-size:30px;font-weight:700;letter-spacing:4px;margin:14px 0">${esc(r.code)}</div><div style="color:#919191">Puis reviens ici, la connexion se termine toute seule.</div>`);
   const me=++platTick;const t0=Date.now();
@@ -481,11 +483,12 @@ window.addEventListener('resize',movePill);
 function shut(){$('#drawer').classList.remove('on');$('#scrim').classList.remove('on')}
 /* ---------- événements ---------- */
 document.addEventListener('pointerdown',e=>{const t=e.target.closest('.tap');if(!t)return;const r=t.getBoundingClientRect();t.style.setProperty('--x',(e.clientX-r.left)+'px');t.style.setProperty('--y',(e.clientY-r.top)+'px');t.classList.remove('go');void t.offsetWidth;t.classList.add('go')},{passive:true});
-document.addEventListener('click',e=>{const t=e.target.closest('[data-plat],[data-pl],#platout,#pf-go,#savepl,#login,#logout,[data-go],[data-open],[data-play],[data-playall],[data-a],[data-q],[data-tab],#menu,#back,#acct,#scrim,#open,#mini,#closef');if(!t)return;
+document.addEventListener('click',e=>{const t=e.target.closest('#pclose,[data-plat],[data-pl],#platout,#pf-go,#savepl,#login,#logout,[data-go],[data-open],[data-play],[data-playall],[data-a],[data-q],[data-tab],#menu,#back,#acct,#scrim,#open,#mini,#closef');if(!t)return;
  if(t.id==='menu'){$('#drawer').classList.add('on');$('#scrim').classList.add('on');return}
  if(t.id==='scrim'){shut();return}
  if(t.id==='back'){window.__back();return}
  if(t.id==='acct'){shut();go('account');return}
+ if(t.id==='pclose'){pclose();return}
  if(t.dataset.plat){platTap(t.dataset.plat);return}
  if(t.id==='pf-go'){platGo(t.dataset.pid);return}
  if(t.id==='platout'){const c=stack[stack.length-1];native('platout',{p:c.p}).then(()=>{toast('Déconnecté');window.__back()});return}

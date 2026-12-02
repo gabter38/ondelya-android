@@ -292,7 +292,17 @@ private class OndelyaBridge(
                         artist = args.optString("artist"),
                         duration = args.optLong("dur").takeIf { it > 0 }?.let { it / 1000 },
                     )
-                JSONObject().put("lrc", result?.lyrics.orEmpty())
+                var lrc = result?.lyrics.orEmpty()
+                if (!Regex("""\[\d+:\d+""").containsMatchIn(lrc)) {
+                    val better =
+                        Platforms.lyricsFallback(
+                            args.optString("title"),
+                            args.optString("artist"),
+                            args.optLong("dur").takeIf { it > 0 }?.let { it / 1000 },
+                        )
+                    if (better.isNotBlank()) lrc = better
+                }
+                JSONObject().put("lrc", lrc)
             }
 
             "update" -> {
@@ -338,8 +348,23 @@ private class OndelyaBridge(
             "import" -> importLink(args.getString("url"))
 
             "login" -> {
-                view.post { onLogin(args.optString("p", "ytm")) }
-                JSONObject()
+                if (args.optString("p") == "spotify") {
+                    val context = view.context.applicationContext
+                    val server = Platforms.spotifyListen()
+                    val open = Intent(Intent.ACTION_VIEW, Platforms.spotifyUrl(context).toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    context.startActivity(open)
+                    val ok = runCatching { Platforms.spotifyAccept(context, server) }.getOrDefault(false)
+                    runCatching {
+                        context.startActivity(
+                            Intent(context, com.metrolist.android.MainActivity::class.java)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                        )
+                    }
+                    JSONObject().put("ok", ok)
+                } else {
+                    view.post { onLogin(args.optString("p", "ytm")) }
+                    JSONObject()
+                }
             }
 
             "plat" -> Platforms.status(view.context.applicationContext)
@@ -541,24 +566,35 @@ private suspend fun resolveWanted(
     val found =
         coroutineScope {
             wanted.chunked(6).flatMap { chunk ->
-                chunk
-                    .map { (title, artist) ->
-                        async {
-                            runCatching {
-                                val songs = repo.search("$title $artist").filterIsInstance<SongItem>()
-                                val core = title.substringBefore("(").substringBefore(" - ").trim().lowercase()
-                                songs.firstOrNull { it.title.lowercase().contains(core) } ?: songs.firstOrNull()
-                            }.getOrNull()
-                        }
-                    }.awaitAll()
+                chunk.map { (title, artist) -> async { findSong(repo, title, artist) } }.awaitAll()
             }
         }
+    val missedList = JSONArray(wanted.zip(found).filter { it.second == null }.map { (w, _) -> if (w.second.isBlank()) w.first else "${w.first} — ${w.second}" })
     val songs = found.filterNotNull().distinctBy { it.id }
     return JSONObject()
         .put("title", name)
         .put("img", cover.orEmpty())
         .put("missed", wanted.size - found.count { it != null })
+        .put("missedList", missedList)
         .put("items", JSONArray(songs.map { it.toJson() }))
+}
+
+/** Retrouve un titre sur YouTube Music : plusieurs recherches, chacune limitée à 12 secondes. */
+private suspend fun findSong(
+    repo: com.metrolist.shared.api.YouTubeRepository,
+    title: String,
+    artist: String,
+): SongItem? {
+    val clean = title.replace(Regex("""\(.*?\)|\[.*?]"""), " ").substringBefore(" - ").replace(Regex("""\s+"""), " ").trim()
+    val core = clean.lowercase()
+    for (query in listOf("$title $artist", "$clean $artist", clean).distinct()) {
+        val songs =
+            kotlinx.coroutines.withTimeoutOrNull(12_000) { runCatching { repo.search(query).filterIsInstance<SongItem>() }.getOrNull() }
+                ?: continue
+        songs.firstOrNull { it.title.lowercase().contains(core) }?.let { return it }
+        if (songs.isNotEmpty() && query == "$title $artist") return songs.first()
+    }
+    return null
 }
 
 private fun updateJson(state: AppUpdateState): String =
