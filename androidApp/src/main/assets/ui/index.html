@@ -84,6 +84,33 @@ h1{font-size:22px;font-weight:700;margin-bottom:12px;display:flex;justify-conten
 .sec{color:var(--muted);font-size:13.5px;font-weight:500;padding:18px 14px 8px}
 /* plein écran */
 #full{position:fixed;inset:0;z-index:30;background:#0c0908;opacity:0;pointer-events:none;transform:translate3d(0,24px,0) scale(.985);transition:opacity var(--slow) var(--expo),transform 480ms var(--expo);overflow:hidden}#full.on{opacity:1;pointer-events:auto;transform:none}
+
+/* changement de titre : la pochette sort, la nouvelle entre */
+@keyframes inNext{from{opacity:0;transform:translateX(70px) scale(.88) rotate(2deg)}to{opacity:1;transform:none}}
+@keyframes inPrev{from{opacity:0;transform:translateX(-70px) scale(.88) rotate(-2deg)}to{opacity:1;transform:none}}
+@keyframes outNext{to{opacity:0;transform:translateX(-90px) scale(.84) rotate(-3deg)}}
+@keyframes outPrev{to{opacity:0;transform:translateX(90px) scale(.84) rotate(3deg)}}
+@keyframes popIn{from{opacity:0;transform:scale(.72)}to{opacity:1;transform:none}}
+@keyframes swapIn{from{opacity:0;transform:translateX(var(--sx,24px))}to{opacity:1;transform:none}}
+@keyframes bgIn{from{opacity:0}to{opacity:1}}
+.ghost{position:fixed;z-index:31;border-radius:18px;background:#1b1b1b center/cover no-repeat;box-shadow:0 30px 70px #000a;pointer-events:none;animation:outNext 440ms var(--expo) forwards}.ghost.prev{animation-name:outPrev}
+#big.inNext{animation:inNext 580ms var(--spring)}#big.inPrev{animation:inPrev 580ms var(--spring)}
+#mini.pop{animation:popIn 520ms var(--spring)}.swap{animation:swapIn 460ms var(--expo) both}#bar .bg.fx{animation:bgIn 520ms ease}
+/* plein écran : on descend pour tout savoir du titre */
+#f-main{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:none}#f-main::-webkit-scrollbar{display:none}
+#f-main .p1{min-height:calc(100vh - env(safe-area-inset-top) - 146px);display:flex;flex-direction:column;justify-content:space-between}
+#f-main .hint{margin:10px auto 0;color:#fff8;font-size:12px;letter-spacing:.4px;animation:swapIn 900ms ease infinite alternate;--sx:0px}
+#info{text-align:left;padding:10px 0 120px}
+.icard{background:#ffffff14;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-radius:18px;margin:16px 0;overflow:hidden;animation:rise 520ms var(--expo) both}
+.icard .ih{font-weight:700;font-size:15px;padding:16px 16px 8px}.icard .pad{padding:0 16px 16px}
+.icard .aimg{height:210px;background:#222 center/cover no-repeat;position:relative}.icard .aimg:after{content:"";position:absolute;inset:0;background:linear-gradient(#0000 40%,#000b)}
+.icard .aimg b{position:absolute;left:16px;top:14px;z-index:1;font-size:15px}.icard .aname{font-weight:800;font-size:22px;margin:14px 16px 6px}
+.icard .bio{color:#d6cdc6;line-height:1.55;font-size:14px;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;margin:0 16px 8px}.icard .bio.open{-webkit-line-clamp:unset}
+.icard .chips{display:flex;gap:8px;padding:6px 16px 16px;flex-wrap:wrap}.icard .chips span{border:1px solid #ffffff40;border-radius:20px;padding:8px 14px;font-size:13px;font-weight:600}
+.icard .lp{padding:0 16px;font-size:19px;font-weight:700;line-height:1.35;opacity:.92}.icard .more{padding:12px 16px 16px;font-weight:700;font-size:13px;color:var(--accent)}
+.icard .ar{display:flex;align-items:center;gap:12px;padding:8px 16px}.icard .ar .cv{width:44px;height:44px}.icard .ar .t{flex:1;min-width:0}.icard .ar .t b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.icard .ar .t span{color:#b3a79e;font-size:12.5px}.icard .ar.on b{color:var(--accent)}
+.icard .alb{display:flex;gap:14px;padding:0 16px 10px;align-items:center}.icard .alb .cv{width:84px;height:84px;border-radius:10px}.icard .alb h3{font-size:17px;margin:0 0 4px}.icard .alb small{color:#b3a79e}
+.icard .shelf{padding:0 16px 16px}
 #full .glow{position:absolute;inset:-90px;filter:blur(70px) saturate(1.5);opacity:.5;background:center/cover no-repeat;transition:background-image 500ms,opacity 500ms}
 #full .tint{position:absolute;inset:0;background:radial-gradient(120% 70% at 30% 0%,rgba(var(--accent-rgb),.22),transparent 60%),linear-gradient(#0000,#000a)}
 .fs{position:absolute;inset:0;padding:calc(env(safe-area-inset-top) + 56px) 26px 90px;text-align:center;transition:opacity var(--base),filter var(--base),transform 420ms var(--expo)}.fs.off{opacity:0;pointer-events:none;filter:blur(2px);transform:scale(.97)}
@@ -226,7 +253,7 @@ h1{font-size:22px;font-weight:700;margin-bottom:12px;display:flex;justify-conten
   <path d="M3 16h3a2 2 0 0 1 2 2v3"/>
   <path d="M16 21v-3a2 2 0 0 1 2-2h3"/>
 </svg></span></span>
-  <div class="fs" id="f-main"><div id="big"></div><h2 id="ft"></h2><p class="a" id="fa"></p>
+  <div class="fs" id="f-main"><div class="p1"><div><div id="big"></div><h2 id="ft"></h2><p class="a" id="fa"></p>
     <div class="prog"><span id="fp">0:00</span><div class="seek" id="fseek"><div class="line" id="fline"><i></i></div></div><span id="fd">0:00</span></div>
     <div class="ctl"><span class="b" data-a="shuffle"><span class="i"><svg
   xmlns="http://www.w3.org/2000/svg"
@@ -294,7 +321,7 @@ h1{font-size:22px;font-weight:700;margin-bottom:12px;display:flex;justify-conten
   <path d="M3 11v-1a4 4 0 0 1 4-4h14" />
   <path d="m7 22-4-4 4-4" />
   <path d="M21 13v1a4 4 0 0 1-4 4H3" />
-</svg></span></span></div></div>
+</svg></span></span></div></div><div class="hint">Fais défiler pour en savoir plus</div></div><div id="info"></div></div>
   <div class="fs off" id="f-lyr" style="padding:0"><div id="lyr"><div class="sheet" id="sheet"></div></div></div>
   <div class="seg"><div class="b on" data-tab="main"><span class="i"><svg
   xmlns="http://www.w3.org/2000/svg"
@@ -327,6 +354,7 @@ const rise=k=>`style="--i:${Math.min(k,14)}"`;
 let seq=0;const waiting={};
 window.__resolve=(id,json)=>{const f=waiting[id];delete waiting[id];f&&f(JSON.parse(json))};
 const MOCK=(name,a)=>{const it=(k,t,s)=>({t:'song',id:'m'+k,title:t,sub:s,artist:s,img:'',dur:210000});
+ if(name==='about')return{artist:{name:'Tibz',img:'',bio:'Tibz, de son vrai nom Tibo, est un rappeur et chanteur français né en 1998. Il se fait connaître sur les réseaux avec des titres mélodiques avant de sortir ses premiers projets.',id:'UC1'},top:[it(1,'Dans une autre vie','Tibz'),it(2,'Minuit','Tibz'),it(3,'Le métro','Tibz')],album:{title:'Nuits blanches',year:'2024',img:'',items:[it(1,'Dans une autre vie','Tibz'),it(4,'Loup solitaire','Tibz'),it(5,'Chauffeur','Tibz')]},albums:[{t:'album',id:'a1',title:'Nuits blanches',sub:'Album · 2024',img:''},{t:'album',id:'a2',title:'Rue',sub:'EP · 2022',img:''}]};
  const songs=['I Need Your Love','Stole the Show','Physical','Control','Adventure of a Lifetime','Love Again'].map((t,k)=>it(k,t,['Calvin Harris','Kygo','Dua Lipa','Zoe Wees','Coldplay','Dua Lipa'][k]));
  if(name==='home')return{sections:[{title:'Sélection rapide',items:songs},{title:'À réécouter',items:songs.map(x=>({...x,t:'playlist'}))}]};
  if(name==='search'||name==='open'||name==='playlist'||name==='import')return{title:'Gabter38',items:songs};
@@ -335,7 +363,8 @@ const MOCK=(name,a)=>{const it=(k,t,s)=>({t:'song',id:'m'+k,title:t,sub:s,artist
  if(name==='lyrics')return{lrc:'[00:01.00]On était à ça de se le dire\n[00:04.00]Et je te réclame, dans une autre vie\n[00:08.00]Si tu as peur de trop\n[00:11.00]En avoir sur le cœur\n[00:14.00]Prends le dernier métro\n[00:17.00]Je serai ton chauffeur\n[00:20.00]Je deviens loup solitaire\n[00:23.00]Quand il s\'agit d\'amour'};
  return{}};
 const HAS=!!(window.Android&&Android.call);
-const native=(name,args)=>new Promise(res=>{if(HAS){const id=++seq;waiting[id]=res;Android.call(id,name,JSON.stringify(args||{}))}else setTimeout(()=>res(MOCK(name,args||{})),120)});
+let dirHint='next';
+const native=(name,args)=>new Promise(res=>{if(name==='act'&&args&&(args.a==='next'||args.a==='prev'))dirHint=args.a;if(HAS){const id=++seq;waiting[id]=res;Android.call(id,name,JSON.stringify(args||{}))}else setTimeout(()=>res(MOCK(name,args||{})),120)});
 /* ---------- état ---------- */
 let S={id:null,playing:false,pos:0,dur:0,shuffle:false,repeat:0};
 let stack=[{v:'home'}];let ctx=[];let dir='fade';
@@ -439,6 +468,7 @@ const nav=(v)=>{dir='fade';stack=[{v}];render();shut()};
 const back=()=>{dir='pop';stack.pop();render()};
 async function playList(items,index,title){await native('play',{songs:items.filter(x=>x.t==='song'),index,title});}
 function openItem(src,k){const x=(lists[src]||[])[+k];if(!x)return;
+  if(x.t!=='song'&&$('#full').classList.contains('on'))full(false);
   if(src==='saved'){go('playlist',{t:'local',title:x.title,items:x.items,img:(x.items[0]||{}).img});return}
   if(x.t==='song'){const only=(lists[src]||[]).filter(s=>s.t==='song');playList(only,Math.max(0,only.indexOf(x)),x.title)}
   else if(x.t==='artist')go('artist',{id:x.id,title:x.title});
@@ -459,8 +489,13 @@ function paint(){const has=!!S.id;$('#bar').classList.toggle('off',!has);$('#bar
   document.querySelectorAll('[data-a=shuffle]').forEach(e=>e.classList.toggle('off-i',!S.shuffle));document.querySelectorAll('[data-a=repeat]').forEach(e=>e.classList.toggle('off-i',!S.repeat));
   document.querySelectorAll('.tr').forEach(e=>e.classList.toggle('on',(ctx[+e.dataset.play]||{}).id===S.id));}
 function tick(){if(S.dragging)return;const p=S.dur?Math.min(100,S.pos/S.dur*100):0;['#mline i','#fline i'].forEach(q=>$(q).style.width=p+'%');$('#fp').textContent=fmt(S.pos);$('#fd').textContent=fmt(S.dur)}
-let lastSong=null,lyr=null;
-window.__state=s=>{const changed=s.id!==S.id;S={...S,...s};if(changed||!lastSong){lastSong=S.id;if(changed&&S.id){accentFrom(S.img);loadLyrics()}}paint();tick();if(lyr)lyr.at(S.pos)};
+let lastSong=null,lyr=null,aboutData=null;
+function swapAnim(){const dir=dirHint;dirHint='next';const big=$('#big'),had=!!big.style.backgroundImage;if(!had)return;
+ if($('#full').classList.contains('on')){const r=big.getBoundingClientRect(),g=document.createElement('div');g.className='ghost '+(dir==='prev'?'prev':'');Object.assign(g.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',backgroundImage:big.style.backgroundImage});document.body.appendChild(g);setTimeout(()=>g.remove(),480);
+  big.classList.remove('inNext','inPrev');void big.offsetWidth;big.classList.add(dir==='prev'?'inPrev':'inNext')}
+ const mini=$('#mini');mini.classList.remove('pop');void mini.offsetWidth;mini.classList.add('pop');const bg=$('#bar .bg');bg.classList.remove('fx');void bg.offsetWidth;bg.classList.add('fx');
+ ['#ft','#fa','#mt','#ma'].forEach(q=>{const e=$(q);e.style.setProperty('--sx',(dir==='prev'?-26:26)+'px');e.classList.remove('swap');void e.offsetWidth;e.classList.add('swap')})}
+window.__state=s=>{const changed=s.id!==S.id;S={...S,...s};if(changed||!lastSong){lastSong=S.id;if(changed&&S.id){swapAnim();accentFrom(S.img);loadLyrics();loadAbout()}}paint();tick();if(lyr)lyr.at(S.pos)};
 /* ---------- plein écran ---------- */
 function fly(open){const from=$(open?'#mini':'#big').getBoundingClientRect(),to=$(open?'#big':'#mini').getBoundingClientRect(),f=document.createElement('div');f.className='fly';
  const set=r=>Object.assign(f.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',backgroundImage:S.img?`url('${S.img}')`:'none'});set(from);document.body.appendChild(f);const big=$('#big');big.style.opacity=0;
@@ -488,8 +523,29 @@ class Lyrics{
 }
 function parseLRC(txt){const out=[];(txt||'').split('\n').forEach(l=>{const m=[...l.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)];const text=l.replace(/\[[^\]]*\]/g,'').trim();m.forEach(x=>out.push({t:(+x[1]*60+ +x[2])*1000,text}))});
  return out.filter(x=>x.text).sort((a,b)=>a.t-b.t)}
-async function loadLyrics(){lyr=null;$('#sheet').innerHTML='';const id=S.id;const r=await native('lyrics',{id:S.id,title:S.title,artist:S.artist,dur:S.dur});if(id!==S.id)return;
- const lines=parseLRC(r.lrc);if(!lines.length){$('#sheet').innerHTML='<p style="opacity:.5">Pas de paroles synchronisées</p>';return}lyr=new Lyrics(lines);lyr.at(S.pos)}
+async function loadLyrics(){lyr=null;const sh=$('#sheet');sh.style.transform='';sh.innerHTML='<p style="opacity:.5">Recherche des paroles…</p>';const id=S.id;let r;
+ try{r=await native('lyrics',{id:S.id,title:S.title,artist:S.artist,dur:S.dur})}catch(e){r={error:String(e)}}
+ if(id!==S.id)return;
+ if(r.error&&!r.lrc&&!r.plain){sh.innerHTML=`<p style="opacity:.5">Paroles indisponibles<br><small>${esc(r.error)}</small></p>`;renderInfo();return}
+ const lines=parseLRC(r.lrc||'');
+ if(lines.length){lyr=new Lyrics(lines);lyr.at(S.pos)}
+ else if(r.plain){sh.innerHTML=r.plain.split('\n').map(l=>`<p style="font-size:20px;opacity:.88">${esc(l)||'&nbsp;'}</p>`).join('')}
+ else sh.innerHTML='<p style="opacity:.5">Pas de paroles pour ce titre</p>';
+ renderInfo()}
+async function loadAbout(){const id=S.id;aboutData=null;renderInfo();
+ const r=await native('about',{artistId:S.artistId,albumId:S.albumId,artist:S.artist,artistImg:S.artistImg});if(id!==S.id)return;aboutData=r;
+ lists.atop=r.top||[];lists.aalb=r.albums||[];lists.atrk=(r.album&&r.album.items)||[];renderInfo()}
+function renderInfo(){const d=aboutData,el=$('#info');if(!el)return;let h='';
+ const lp=lyr&&lyr.lines?lyr.lines.slice(0,4).map(l=>l.text).filter(Boolean):[];
+ if(lp.length)h+=`<div class="icard b" data-tab="lyr"><div class="ih">Aperçu des paroles</div>${lp.map(t=>`<div class="lp">${esc(t)}</div>`).join('')}<div class="more">Afficher les paroles</div></div>`;
+ if(!d){el.innerHTML=h+`<div class="icard"><div class="ih" style="opacity:.6">Chargement…</div><div class="pad"></div></div>`;return}
+ const a=d.artist||{};
+ if(a.name)h+=`<div class="icard"><div class="aimg" ${img(a.img)}><b>À propos de l'artiste</b></div><div class="aname">${esc(a.name)}</div>${a.bio?`<div class="bio" id="bio">${esc(a.bio)}</div>`:''}<div class="chips">${a.bio?'<span data-bio="1">Lire la suite</span>':''}${a.id?`<span data-art="${esc(a.id)}" data-name="${esc(a.name)}">Voir l'artiste</span>`:''}</div></div>`;
+ if((d.top||[]).length)h+=`<div class="icard"><div class="ih">Titres populaires de ${esc(a.name||'')}</div>${d.top.map((x,k)=>`<div class="ar b ${x.id===S.id?'on':''}" data-aplay="atop:${k}"><div class="cv" ${img(x.img)}></div><div class="t"><b>${esc(x.title)}</b><span>${esc(x.sub||'')}</span></div></div>`).join('')}<div class="pad"></div></div>`;
+ const al=d.album||{};
+ if(al.title)h+=`<div class="icard"><div class="ih">De l'album</div><div class="alb"><div class="cv" ${img(al.img)}></div><div><h3>${esc(al.title)}</h3><small>${esc(al.year||'')}${al.year?' · ':''}${(al.items||[]).length} titres</small></div></div>${(al.items||[]).map((x,k)=>`<div class="ar b ${x.id===S.id?'on':''}" data-aplay="atrk:${k}"><span style="width:18px;color:#b3a79e;font-size:12.5px;text-align:center">${k+1}</span><div class="t"><b>${esc(x.title)}</b><span>${esc(x.sub||'')}</span></div></div>`).join('')}<div class="pad"></div></div>`;
+ if((d.albums||[]).length)h+=`<div class="icard"><div class="ih">Discographie</div><div class="shelf">${d.albums.map((x,k)=>cardHTML(x,k,'aalb')).join('')}</div></div>`;
+ el.innerHTML=h}
 /* ---------- tiroir et navigation ---------- */
 const NAV=[['home','house','Accueil'],['search','search','Recherche'],['recents','rotate-ccw-clock','Récents']];
 const LIB=[['titles','music','Titres'],['albums','disc-3','Albums'],['artists','user','Artistes'],['library','list-music','Playlists']];
@@ -501,11 +557,14 @@ window.addEventListener('resize',movePill);
 function shut(){$('#drawer').classList.remove('on');$('#scrim').classList.remove('on')}
 /* ---------- événements ---------- */
 document.addEventListener('pointerdown',e=>{const t=e.target.closest('.tap');if(!t)return;const r=t.getBoundingClientRect();t.style.setProperty('--x',(e.clientX-r.left)+'px');t.style.setProperty('--y',(e.clientY-r.top)+'px');t.classList.remove('go');void t.offsetWidth;t.classList.add('go')},{passive:true});
-document.addEventListener('click',e=>{const t=e.target.closest('[data-set],#pclose,[data-plat],[data-pl],#platout,#pf-go,#savepl,#login,#logout,[data-go],[data-open],[data-play],[data-playall],[data-a],[data-q],[data-tab],#menu,#back,#acct,#scrim,#open,#mini,#closef');if(!t)return;
+document.addEventListener('click',e=>{const t=e.target.closest('[data-aplay],[data-art],[data-bio],[data-set],#pclose,[data-plat],[data-pl],#platout,#pf-go,#savepl,#login,#logout,[data-go],[data-open],[data-play],[data-playall],[data-a],[data-q],[data-tab],#menu,#back,#acct,#scrim,#open,#mini,#closef');if(!t)return;
  if(t.id==='menu'){$('#drawer').classList.add('on');$('#scrim').classList.add('on');return}
  if(t.id==='scrim'){shut();return}
  if(t.id==='back'){window.__back();return}
  if(t.id==='acct'){shut();go('settings');return}
+ if(t.dataset.aplay){const[n,k]=t.dataset.aplay.split(':');const l=lists[n]||[];const only=l.filter(x=>x.t==='song');playList(only,Math.max(0,only.indexOf(l[+k])),'');return}
+ if(t.dataset.art){full(false);setTimeout(()=>go('artist',{id:t.dataset.art,title:t.dataset.name||''}),260);return}
+ if(t.dataset.bio){const b=$('#bio');if(b){const o=b.classList.toggle('open');t.textContent=o?'Réduire':'Lire la suite'}return}
  if(t.dataset.set){const k=t.dataset.set;
   if(k==='accounts'){go('account');return}
   if(k==='about'){toast('Ondelya · licence GPL-3.0');return}
@@ -577,5 +636,5 @@ const updCheck=()=>native('update',{a:'check'}).then(updPush);
 setTimeout(updCheck,3500);setInterval(updCheck,900000);
 setInterval(()=>native('update',{a:'state'}).then(updPush),30000);
 render();if(HAS&&Android.ready)Android.ready();
-if(!HAS){if(new URLSearchParams(location.search).has('still'))document.head.insertAdjacentHTML('beforeend','<style>*,*::before,*::after{animation-duration:1ms!important;animation-delay:0s!important;transition-duration:1ms!important}</style>');const q=new URLSearchParams(location.search).get('s');if(q==='play'||q==='full'||q==='lyr'){S={id:'m1',title:'Dans une autre vie',artist:'Tibz',img:'',playing:true,pos:+(new URLSearchParams(location.search).get('pos')||9000),dur:214000,shuffle:false,repeat:0};paint();tick();loadLyrics().then(()=>{if(q!=='play')full(true);if(q==='lyr')tab('lyr')})}if(q==='menu')setTimeout(()=>{$('#drawer').classList.add('on');$('#scrim').classList.add('on')},300)}
+if(!HAS){if(new URLSearchParams(location.search).has('still'))document.head.insertAdjacentHTML('beforeend','<style>*,*::before,*::after{animation-duration:1ms!important;animation-delay:0s!important;transition-duration:1ms!important}</style>');const q=new URLSearchParams(location.search).get('s');if(q==='play'||q==='full'||q==='lyr'){S={id:'m1',title:'Dans une autre vie',artist:'Tibz',img:'',playing:true,pos:+(new URLSearchParams(location.search).get('pos')||9000),dur:214000,shuffle:false,repeat:0};paint();tick();loadAbout();loadLyrics().then(()=>{if(q!=='play')full(true);if(q==='lyr')tab('lyr');const sc=new URLSearchParams(location.search).get('scroll');if(sc)setTimeout(()=>{$('#f-main').scrollTop=+sc},900)})}if(q==='menu')setTimeout(()=>{$('#drawer').classList.add('on');$('#scrim').classList.add('on')},300)}
 </script></body></html>

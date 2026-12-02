@@ -230,26 +230,64 @@ object Platforms {
             }
         }
 
-    /** Des paroles synchronisées trouvées sur lrclib.net, quand la source principale n'en donne pas. */
-    fun lyricsFallback(
+    /** Cherche des paroles sur lrclib.net : (synchronisées, simples). Le titre est nettoyé et plusieurs requêtes sont essayées. */
+    fun lyricsLookup(
         title: String,
         artist: String,
         seconds: Long?,
-    ): String {
-        fun synced(json: JSONObject) = json.optString("syncedLyrics").takeIf { it.isNotBlank() && it != "null" }
+    ): Pair<String, String> {
+        val clean = title.replace(Regex("""\(.*?\)|\[.*?]"""), " ").substringBefore(" - ").replace(Regex("""\s+"""), " ").trim().ifBlank { title }
+        val main = artist.substringBefore(",").substringBefore("&").trim()
         val base = "https://lrclib.net/api"
-        val direct =
-            runCatching {
-                getJson("$base/get?track_name=${enc(title)}&artist_name=${enc(artist)}" + (seconds?.let { "&duration=$it" } ?: ""))
-            }.getOrNull()?.let(::synced)
-        if (direct != null) return direct
-        val list =
-            runCatching {
-                val (code, text) = http("$base/search?q=${enc("$title $artist")}")
-                if (code >= 400) JSONArray() else JSONArray(text)
-            }.getOrDefault(JSONArray())
-        for (k in 0 until list.length()) list.optJSONObject(k)?.let(::synced)?.let { return it }
-        return ""
+        var plain = ""
+
+        fun pick(json: JSONObject): String? {
+            if (plain.isBlank()) plain = json.optString("plainLyrics").takeIf { it.isNotBlank() && it != "null" }.orEmpty()
+            return json.optString("syncedLyrics").takeIf { it.isNotBlank() && it != "null" }
+        }
+        for (name in listOf(title, clean).distinct()) {
+            val found =
+                runCatching {
+                    getJson("$base/get?track_name=${enc(name)}&artist_name=${enc(main)}" + (seconds?.let { "&duration=$it" } ?: ""))
+                }.getOrNull()
+            val synced = found?.let(::pick)
+            if (synced != null) return synced to plain
+        }
+        for (query in listOf("$clean $main", clean, "$title $artist").distinct()) {
+            val list =
+                runCatching {
+                    val (code, text) = http("$base/search?q=${enc(query)}")
+                    if (code >= 400) JSONArray() else JSONArray(text)
+                }.getOrDefault(JSONArray())
+            var items = (0 until list.length()).mapNotNull { list.optJSONObject(it) }
+            if (main.isNotBlank()) items = items.filter { it.optString("artistName").contains(main, ignoreCase = true) }
+            if (seconds != null) items = items.sortedBy { kotlin.math.abs(it.optDouble("duration", 0.0) - seconds) }
+            for (item in items) {
+                val synced = pick(item)
+                if (synced != null) return synced to plain
+            }
+        }
+        return "" to plain
+    }
+
+    /** Un résumé de l'artiste sur Wikipédia (français puis anglais), seulement s'il parle bien d'un musicien. */
+    fun wiki(name: String): JSONObject? {
+        if (name.isBlank()) return null
+        for (lang in listOf("fr", "en")) {
+            val (code, text) = http("https://$lang.wikipedia.org/api/rest_v1/page/summary/${enc(name.replace(' ', '_'))}?redirect=true")
+            if (code >= 400) continue
+            val json = JSONObject(text)
+            val extract = json.optString("extract")
+            if (json.optString("type") != "standard" || extract.isBlank()) continue
+            val low = extract.lowercase()
+            val words = listOf("chant", "musici", "rappeu", "groupe", "band", "singer", "rapper", "musical", "compositeur", "producteur", "dj", "songwriter")
+            if (words.none { low.contains(it) }) continue
+            return JSONObject()
+                .put("bio", extract)
+                .put("img", json.optJSONObject("thumbnail")?.optString("source").orEmpty())
+                .put("url", json.optJSONObject("content_urls")?.optJSONObject("mobile")?.optString("page").orEmpty())
+        }
+        return null
     }
 
     // ---------- Tidal (connexion par code, comme sur Windows) ----------

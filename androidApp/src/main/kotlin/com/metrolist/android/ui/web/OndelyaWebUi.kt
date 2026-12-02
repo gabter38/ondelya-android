@@ -101,6 +101,10 @@ fun OndelyaWebUi(
                     .put("id", song?.id ?: JSONObject.NULL)
                     .put("title", song?.title ?: "")
                     .put("artist", song?.artists?.joinToString(", ") { it.name } ?: "")
+                    .put("artistId", song?.artists?.firstOrNull()?.id ?: "")
+                    .put("artistImg", song?.artists?.firstOrNull()?.thumbnail ?: "")
+                    .put("albumId", song?.album?.id ?: "")
+                    .put("album", song?.album?.name ?: "")
                     .put("img", song?.thumbnail ?: "")
                     .put("playing", player?.isPlaying?.value ?: false)
                     .put("pos", player?.currentPosition?.value ?: 0L)
@@ -285,24 +289,73 @@ private class OndelyaBridge(
             }
 
             "lyrics" -> {
-                val result =
-                    KoinPlatform.getKoin().get<LyricsRepository>().getLyrics(
-                        videoId = args.getString("id"),
-                        title = args.optString("title"),
-                        artist = args.optString("artist"),
-                        duration = args.optLong("dur").takeIf { it > 0 }?.let { it / 1000 },
-                    )
-                var lrc = result?.lyrics.orEmpty()
-                if (!Regex("""\[\d+:\d+""").containsMatchIn(lrc)) {
-                    val better =
-                        Platforms.lyricsFallback(
-                            args.optString("title"),
-                            args.optString("artist"),
-                            args.optLong("dur").takeIf { it > 0 }?.let { it / 1000 },
-                        )
-                    if (better.isNotBlank()) lrc = better
+                val title = args.optString("title")
+                val artist = args.optString("artist")
+                val seconds = args.optLong("dur").takeIf { it > 0 }?.let { it / 1000 }
+                var lrc = ""
+                var plain = ""
+                var problem = ""
+                try {
+                    val text =
+                        KoinPlatform.getKoin().get<LyricsRepository>().getLyrics(
+                            videoId = args.getString("id"),
+                            title = title,
+                            artist = artist,
+                            duration = seconds,
+                        )?.lyrics.orEmpty()
+                    if (Regex("""\[\d+:\d+""").containsMatchIn(text)) lrc = text else plain = text
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    problem = e.message ?: e::class.simpleName.orEmpty()
                 }
-                JSONObject().put("lrc", lrc)
+                if (lrc.isBlank()) {
+                    val (synced, simple) = Platforms.lyricsLookup(title, artist, seconds)
+                    if (synced.isNotBlank()) lrc = synced
+                    if (plain.isBlank()) plain = simple
+                }
+                JSONObject().put("lrc", lrc).put("plain", plain).put("error", if (lrc.isBlank() && plain.isBlank()) problem else "")
+            }
+
+            "about" -> {
+                val artistId = args.optString("artistId").ifBlank { null }
+                val albumId = args.optString("albumId").ifBlank { null }
+                val name = args.optString("artist").substringBefore(",").trim()
+                coroutineScope {
+                    val artistJob = async { runCatching { if (artistId != null) repo.getArtist(artistId) else null }.getOrNull() }
+                    val albumJob = async { runCatching { if (albumId != null) repo.getAlbum(albumId) else null }.getOrNull() }
+                    val wikiJob = async { runCatching { Platforms.wiki(name) }.getOrNull() }
+                    val page = artistJob.await()
+                    val album = albumJob.await()
+                    val wiki = wikiJob.await()
+                    val top = JSONArray()
+                    val albums = JSONArray()
+                    page?.sections?.forEach { (_, items) ->
+                        if (top.length() == 0 && items.isNotEmpty() && items.all { it is SongItem }) {
+                            items.take(6).forEach { top.put(it.toJson()) }
+                        } else if (items.isNotEmpty() && items.all { it is AlbumItem }) {
+                            items.forEach { if (albums.length() < 12) albums.put(it.toJson()) }
+                        }
+                    }
+                    JSONObject()
+                        .put(
+                            "artist",
+                            JSONObject()
+                                .put("name", name)
+                                .put("id", artistId.orEmpty())
+                                .put("img", args.optString("artistImg").ifBlank { wiki?.optString("img").orEmpty() })
+                                .put("bio", wiki?.optString("bio").orEmpty()),
+                        ).put("top", top)
+                        .put("albums", albums)
+                        .put(
+                            "album",
+                            JSONObject()
+                                .put("title", album?.album?.title.orEmpty())
+                                .put("year", album?.album?.year.orEmpty())
+                                .put("img", album?.album?.thumbnail.orEmpty())
+                                .put("items", JSONArray(album?.songs.orEmpty().map { it.toJson() })),
+                        )
+                }
             }
 
             "update" -> {
