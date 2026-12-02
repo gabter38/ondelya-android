@@ -247,13 +247,20 @@ async function render(){
      +prow('deezer','Deezer','Colle un lien Deezer dans la recherche',false,true)+prow('apple','Apple Music','Bientôt disponible',false,true)+prow('plex','Plex','Bientôt disponible',false,true)
      +`<div class="label" style="margin-top:26px">À propos</div><div style="color:#919191;line-height:1.6">Ondelya ${esc(ab.version||'')}<br>Licence GPL-3.0 · code source sur github.com/gabter38/ondelya-android</div>`}
   else if(cur.v==='library'){const r=await native('library');lists.library=r.items||[];const saved=store.get('pl')||[];lists.saved=saved;
-    el.innerHTML=`<h1 class="rise">Playlists</h1>`+((lists.library.length||saved.length)?`<div class="grid">${saved.map((x,k)=>cardHTML({title:x.title,sub:'Importée · '+x.items.length+' titres',img:(x.items[0]||{}).img},k,'saved')).join('')}${lists.library.map((x,k)=>cardHTML(x,k+saved.length,'library')).join('')}</div>`:'<div class="empty">Aucune playlist.<br>Connecte-toi à YouTube Music dans <b>Compte</b>, ou colle un lien Spotify ou Deezer dans la recherche.</div>')}
+    el.innerHTML=`<h1 class="rise">Playlists</h1>`+((lists.library.length||saved.length)?`<div class="grid">${saved.map((x,k)=>cardHTML({title:x.title,sub:'Importée · '+x.items.length+' titres',img:(x.items[0]||{}).img},k,'saved')).join('')}${lists.library.map((x,k)=>cardHTML(x,k+saved.length,'library')).join('')}</div>`:'<div class="empty">Aucune playlist.<br>Connecte-toi à YouTube Music dans <b>Compte</b>, ou colle un lien Spotify ou Deezer dans la recherche.</div>')
+    platInto(el)}
   else if(cur.v==='playlist'){const loc=cur.t==='local';const r=loc?{title:cur.title,items:cur.items}:await native('open',{t:cur.t,id:cur.id,title:cur.title});lists.pl=r.items||[];ctx=lists.pl;
     el.innerHTML=`<div class="head rise"><div class="cv" ${img(cur.img)}></div><div><small>${cur.t==='album'?'Album':'Playlist'}</small><h2>${esc(r.title||cur.title)}</h2><small>${lists.pl.length} titres</small></div></div>
     <div class="actions rise" ${rise(1)}><div class="play b" data-playall="0">${I('play-filled')}Lire</div><div class="sq b" data-playall="1">${I('shuffle')}</div></div>
     <div class="th"><span class="n">#</span><span style="flex:1">Titre</span>Durée</div>`+lists.pl.map((x,k)=>`<div class="tr b tap rise ${x.id===S.id?'on':''}" ${rise(k)} data-play="${k}"><span class="n">${k+1}</span><div class="cv" ${img(x.img)}></div><div class="t"><b>${esc(x.title)}</b><span>${esc(x.sub)}</span></div><span class="d">${x.dur?fmt(durMs(x.dur)):''}</span></div>`).join('')}
 }
 const go=(v,p={})=>{dir='push';stack.push({v,...p});render()};
+const platCache={};
+async function platInto(el){const P=await native('plat');
+ for(const id of ['spotify','tidal','subsonic','jellyfin']){if(!P[id]||!P[id].on)continue;
+  let r=platCache[id];if(!r){r=await native('platlist',{p:id});if(!r.error)platCache[id]=r}
+  if(r.error||!(r.items||[]).length||!el.isConnected)continue;
+  el.insertAdjacentHTML('beforeend',`<div class="label" style="margin-top:22px;display:flex;align-items:center;gap:8px"><span style="display:inline-flex">${LOGO[id]}</span>${PN[id]}</div><div class="grid">${r.items.map((x,k)=>`<div class="card b tap rise" ${rise(k)} data-pp="${id}:${esc(x.id)}"><div class="cv" ${img(x.img)}></div><b>${esc(x.name)}</b><span>${PN[id]}${x.count>=0?' · '+x.count+' titres':''}</span></div>`).join('')}</div>`)}}
 const PN={spotify:'Spotify',tidal:'Tidal',subsonic:'Subsonic',jellyfin:'Jellyfin'};
 const LOGO={
  ytm:'<svg viewBox="0 0 24 24" width="28" height="28"><circle cx="12" cy="12" r="11" fill="#ff0033"/><circle cx="12" cy="12" r="6.2" fill="none" stroke="#fff" stroke-width="1.4"/><path d="M10.3 8.9v6.2l5.2-3.1z" fill="#fff"/></svg>',
@@ -269,7 +276,7 @@ function psheet(html){let d=$('#psheet');if(!d){d=document.createElement('div');
  d.innerHTML=`<div style="width:100%;background:#0f0f0f;border-top:1px solid #262626;padding:22px 20px calc(22px + env(safe-area-inset-bottom));animation:rise 260ms var(--spring)">${html}</div>`}
 function pclose(){const d=$('#psheet');if(d)d.remove();platTick=0}
 let platTick=0;
-async function platTap(id){const P=await native('plat');
+async function platTap(id){const P=await native('plat');delete platCache[id];
  if(P[id]&&P[id].on){go('plat',{p:id});return}
  if(id==='spotify'){toast('Termine la connexion dans le navigateur, puis reviens ici');native('login',{p:'spotify'}).then(r=>{if(r.ok){toast('Spotify connecté');render()}else toast(r.error||'Connexion Spotify annulée')});return}
  if(id==='tidal'){const r=await native('platconnect',{p:'tidal'});if(r.error){toast(r.error);return}
@@ -373,11 +380,12 @@ window.addEventListener('resize',movePill);
 function shut(){$('#drawer').classList.remove('on');$('#scrim').classList.remove('on')}
 /* ---------- événements ---------- */
 document.addEventListener('pointerdown',e=>{const t=e.target.closest('.tap');if(!t)return;const r=t.getBoundingClientRect();t.style.setProperty('--x',(e.clientX-r.left)+'px');t.style.setProperty('--y',(e.clientY-r.top)+'px');t.classList.remove('go');void t.offsetWidth;t.classList.add('go')},{passive:true});
-document.addEventListener('click',e=>{const t=e.target.closest('[data-aplay],[data-art],[data-bio],[data-set],#pclose,[data-plat],[data-pl],#platout,#pf-go,#savepl,#login,#logout,[data-go],[data-open],[data-play],[data-playall],[data-a],[data-q],[data-tab],#menu,#back,#acct,#scrim,#open,#mini,#closef');if(!t)return;
+document.addEventListener('click',e=>{const t=e.target.closest('[data-pp],[data-aplay],[data-art],[data-bio],[data-set],#pclose,[data-plat],[data-pl],#platout,#pf-go,#savepl,#login,#logout,[data-go],[data-open],[data-play],[data-playall],[data-a],[data-q],[data-tab],#menu,#back,#acct,#scrim,#open,#mini,#closef');if(!t)return;
  if(t.id==='menu'){$('#drawer').classList.add('on');$('#scrim').classList.add('on');return}
  if(t.id==='scrim'){shut();return}
  if(t.id==='back'){window.__back();return}
  if(t.id==='acct'){shut();go('settings');return}
+ if(t.dataset.pp){const[p,id]=t.dataset.pp.split(/:(.+)/);dir='push';stack.push({v:'import',p,pid:id});render();return}
  if(t.dataset.aplay){const[n,k]=t.dataset.aplay.split(':');const l=lists[n]||[];const only=l.filter(x=>x.t==='song');playList(only,Math.max(0,only.indexOf(l[+k])),'');return}
  if(t.dataset.art){full(false);setTimeout(()=>go('artist',{id:t.dataset.art,title:t.dataset.name||''}),260);return}
  if(t.dataset.bio){const b=$('#bio');if(b){const o=b.classList.toggle('open');t.textContent=o?'Réduire':'Lire la suite'}return}
