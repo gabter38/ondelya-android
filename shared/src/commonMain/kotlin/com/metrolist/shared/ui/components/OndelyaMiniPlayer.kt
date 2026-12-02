@@ -4,6 +4,8 @@
 
 package com.metrolist.shared.ui.components
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -63,6 +65,7 @@ fun OndelyaMiniPlayer(
         elevation = 0.dp,
         color = colors.surfaceContainerLowest,
     ) {
+        CompositionLocalProvider(LocalContentColor provides colors.onSurface) {
         Column(modifier = Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxWidth().height(2.dp).background(colors.outlineVariant)) {
                 Box(
@@ -117,6 +120,7 @@ fun OndelyaMiniPlayer(
                     }
                 }
             }
+        }
         }
     }
 }
