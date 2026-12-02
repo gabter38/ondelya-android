@@ -255,7 +255,7 @@ android {
         applicationId = "app.ondelya.music"
         minSdk = 24
         targetSdk = 37
-        versionCode = 18
+        versionCode = 19
         versionName = appVersion
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

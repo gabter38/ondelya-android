@@ -68,7 +68,15 @@ object Platforms {
         headers: Map<String, String> = emptyMap(),
     ): JSONObject {
         val (code, text) = http(url, headers = headers)
-        if (code >= 400) error("HTTP $code")
+        if (code >= 400) {
+            val message =
+                runCatching {
+                    val json = JSONObject(text)
+                    json.optJSONObject("error")?.optString("message")
+                        ?: json.optString("error_description").ifBlank { json.optString("error") }
+                }.getOrNull().orEmpty()
+            error("HTTP $code" + if (message.isNotBlank()) " · $message" else "")
+        }
         return JSONObject(text)
     }
 

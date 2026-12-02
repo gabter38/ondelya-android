@@ -259,7 +259,9 @@ const platCache={};
 async function platInto(el){const P=await native('plat');
  for(const id of ['spotify','tidal','subsonic','jellyfin']){if(!P[id]||!P[id].on)continue;
   let r=platCache[id];if(!r){r=await native('platlist',{p:id});if(!r.error)platCache[id]=r}
-  if(r.error||!(r.items||[]).length||!el.isConnected)continue;
+  if(!el.isConnected)continue;
+  if(r.error){el.insertAdjacentHTML('beforeend',`<div class="icard" style="margin-top:18px"><div class="ih">${PN[id]}</div><div class="pad" style="color:#b3a79e;line-height:1.5">Impossible de lire tes playlists : ${esc(r.error)}<br><small>Reconnecte-toi depuis Paramètres > Comptes si ça persiste.</small></div></div>`);continue}
+  if(!(r.items||[]).length)continue;
   el.insertAdjacentHTML('beforeend',`<div class="label" style="margin-top:22px;display:flex;align-items:center;gap:8px"><span style="display:inline-flex">${LOGO[id]}</span>${PN[id]}</div><div class="grid">${r.items.map((x,k)=>`<div class="card b tap rise" ${rise(k)} data-pp="${id}:${esc(x.id)}"><div class="cv" ${img(x.img)}></div><b>${esc(x.name)}</b><span>${PN[id]}${x.count>=0?' · '+x.count+' titres':''}</span></div>`).join('')}</div>`)}}
 const PN={spotify:'Spotify',tidal:'Tidal',subsonic:'Subsonic',jellyfin:'Jellyfin'};
 const LOGO={
@@ -276,17 +278,18 @@ function psheet(html){let d=$('#psheet');if(!d){d=document.createElement('div');
  d.innerHTML=`<div style="width:100%;background:#0f0f0f;border-top:1px solid #262626;padding:22px 20px calc(22px + env(safe-area-inset-bottom));animation:rise 260ms var(--spring)">${html}</div>`}
 function pclose(){const d=$('#psheet');if(d)d.remove();platTick=0}
 let platTick=0;
+function afterConnect(name){toast(name+' connecté · récupération des playlists…');dir='push';stack=[{v:'home'},{v:'library'}];render();avatar()}
 async function platTap(id){const P=await native('plat');delete platCache[id];
  if(P[id]&&P[id].on){go('plat',{p:id});return}
- if(id==='spotify'){toast('Termine la connexion dans le navigateur, puis reviens ici');native('login',{p:'spotify'}).then(r=>{if(r.ok){toast('Spotify connecté');render()}else toast(r.error||'Connexion Spotify annulée')});return}
+ if(id==='spotify'){toast('Termine la connexion dans le navigateur, puis reviens ici');native('login',{p:'spotify'}).then(r=>{if(r.ok)afterConnect('Spotify');else toast(r.error||'Connexion Spotify annulée')});return}
  if(id==='tidal'){const r=await native('platconnect',{p:'tidal'});if(r.error){toast(r.error);return}
   psheet(`<h2 style="margin:0 0 8px">Connexion à Tidal</h2><div style="color:#919191;line-height:1.6">La page Tidal s'est ouverte. Entre ce code si on te le demande :</div><div style="font-size:30px;font-weight:700;letter-spacing:4px;margin:14px 0">${esc(r.code)}</div><div style="color:#919191">Puis reviens ici, la connexion se termine toute seule.</div>`);
   const me=++platTick;const t0=Date.now();
-  while(platTick===me&&Date.now()-t0<240000){await new Promise(f=>setTimeout(f,Math.max(3,r.every||5)*1000));if(platTick!==me)return;const k=await native('platpoll',{device:r.device});if(k.ok){pclose();toast('Tidal connecté');render();return}}
+  while(platTick===me&&Date.now()-t0<240000){await new Promise(f=>setTimeout(f,Math.max(3,r.every||5)*1000));if(platTick!==me)return;const k=await native('platpoll',{device:r.device});if(k.ok){pclose();afterConnect('Tidal');return}}
   return}
  psheet(`<h2 style="margin:0 0 12px">Connexion à ${PN[id]}</h2><input id="pf-s" placeholder="Adresse du serveur (ex : music.exemple.fr)" autocapitalize="off" style="width:100%;margin-bottom:8px;padding:12px;background:#171717;border:1px solid #262626;color:#fafafa;font:inherit"><input id="pf-u" placeholder="Nom d'utilisateur" autocapitalize="off" style="width:100%;margin-bottom:8px;padding:12px;background:#171717;border:1px solid #262626;color:#fafafa;font:inherit"><input id="pf-p" type="password" placeholder="Mot de passe" style="width:100%;margin-bottom:14px;padding:12px;background:#171717;border:1px solid #262626;color:#fafafa;font:inherit"><div class="play b" id="pf-go" data-pid="${id}" style="justify-content:center">Se connecter</div>`)}
 async function platGo(id){const g=$('#pf-go');g.textContent='Connexion…';const r=await native('platconnect',{p:id,server:$('#pf-s').value,user:$('#pf-u').value,pass:$('#pf-p').value});
- if(r.error){g.textContent='Se connecter';toast(r.error);return}pclose();toast(PN[id]+' connecté');render()}
+ if(r.error){g.textContent='Se connecter';toast(r.error);return}pclose();afterConnect(PN[id])}
 const nav=(v)=>{dir='fade';stack=[{v}];render();shut()};
 const back=()=>{dir='pop';stack.pop();render()};
 async function playList(items,index,title){await native('play',{songs:items.filter(x=>x.t==='song'),index,title});}
