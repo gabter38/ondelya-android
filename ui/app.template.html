@@ -68,7 +68,8 @@ h1{font-size:22px;font-weight:700;margin-bottom:12px;display:flex;justify-conten
 #ptog{width:44px;height:44px;border-radius:50%;background:#fafafa;color:#111;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(var(--accent-rgb),.35);flex:none}
 #ptog .i{width:20px;height:20px}
 #bar .sk{width:36px;height:44px;display:flex;align-items:center;justify-content:center;color:#eee}
-#mline{position:absolute;left:12px;right:12px;bottom:3px;width:calc(100% - 24px);height:14px;display:block;pointer-events:none}.wave{flex:1;height:26px;display:block;touch-action:none;min-width:0}
+#mline{position:absolute;left:0;right:0;bottom:0;height:3px;background:#ffffff1f}#mline i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--accent)}
+.seek{flex:1;padding:16px 10px;margin:-16px -10px;touch-action:none;cursor:pointer;min-width:0;-webkit-user-select:none}.seek.drag .line i:after{transform:scale(1.35)}.line i:after{transition:transform 160ms var(--spring)}
 /* barre de navigation : une pastille qui glisse */
 #nav{flex:none;position:relative;display:flex;gap:4px;margin:6px 8px calc(env(safe-area-inset-bottom) + 6px);padding:4px;background:#0f0f0f;border:1px solid #1e1e1e;border-radius:16px}
 #nav .pill{position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:12px;background:#50505066;transition:transform 420ms var(--expo),width 420ms var(--expo)}
@@ -116,13 +117,13 @@ h1{font-size:22px;font-weight:700;margin-bottom:12px;display:flex;justify-conten
   <div id="bar" class="off"><div class="bg"></div><div class="shade"></div>
     <div class="in"><div class="cv b" id="mini"></div><div class="t b" id="open"><b><span class="eq"><i></i><i></i><i></i></span><span id="mt"></span></b><span id="ma"></span></div>
       <span class="sk b" data-a="prev">__ICON:skip-back__</span><span class="b" data-a="toggle" id="ptog">__ICON:play-filled__</span><span class="sk b" data-a="next">__ICON:skip-forward__</span></div>
-    <canvas id="mline"></canvas></div>
+    <div id="mline"><i></i></div></div>
   <div id="nav"><div class="pill"></div></div>
 </div>
 <div id="scrim"></div><div id="drawer"></div>
 <div id="full"><div class="glow" id="fglow"></div><div class="tint"></div><span class="b" id="closef">__ICON:minimize__</span>
   <div class="fs" id="f-main"><div id="big"></div><h2 id="ft"></h2><p class="a" id="fa"></p>
-    <div class="prog"><span id="fp">0:00</span><canvas class="wave" id="fline"></canvas><span id="fd">0:00</span></div>
+    <div class="prog"><span id="fp">0:00</span><div class="seek" id="fseek"><div class="line" id="fline"><i></i></div></div><span id="fd">0:00</span></div>
     <div class="ctl"><span class="b" data-a="shuffle">__ICON:shuffle__</span><span class="b" data-a="prev">__ICON:skip-back__</span><span class="b" data-a="toggle" id="ftog">__ICON:play-filled__</span><span class="b" data-a="next">__ICON:skip-forward__</span><span class="b" data-a="repeat">__ICON:repeat__</span></div></div>
   <div class="fs off" id="f-lyr" style="padding:0"><div id="lyr"><div class="sheet" id="sheet"></div></div></div>
   <div class="seg"><div class="b on" data-tab="main">__ICON:disc-3__</div><div class="b" data-tab="lyr">__ICON:mic-vocal__</div></div></div>
@@ -196,10 +197,14 @@ async function render(){
       else h+=`<div class="label">${esc(sec.title)}</div><div class="shelf">${sec.items.map((x,k)=>cardHTML(x,base+k,'artist')).join('')}</div>`});
     el.innerHTML=h}
   else if(cur.v==='account'){const a=await native('account');const ab=await native('about');
-    el.innerHTML=`<h1 class="rise">Compte</h1>`+(a.signedIn?`<div class="row rise" ${rise(1)} style="margin-bottom:14px"><div class="cv" style="border-radius:50%;width:56px;height:56px" ${img(a.img)}></div><div class="t"><b>${esc(a.name||'Compte YouTube Music')}</b><span>${esc(a.email||'')}</span></div></div><div class="play b" id="logout" style="background:#171717;color:#fafafa;border:1px solid #262626;justify-content:center">${I('log-out')}Se déconnecter</div>`
-      :`<p class="rise" ${rise(1)} style="color:#919191;margin-bottom:14px;line-height:1.5">Connecte-toi pour retrouver tes playlists, tes titres likés et ton historique, comme sur ton PC.</p><div class="play b" id="login" style="justify-content:center">${I('circle-user-round')}Se connecter à YouTube Music</div>`)
-      +`<div class="label" style="margin-top:28px">Importer depuis un autre service</div><p style="color:#919191;line-height:1.55">Colle un lien de playlist, d'album ou de titre <b style="color:#fafafa">Spotify</b> ou <b style="color:#fafafa">Deezer</b> dans la barre de recherche : Ondelya retrouve chaque titre sur YouTube Music et te laisse l'écouter ou l'enregistrer.</p>`
-      +`<div class="label" style="margin-top:28px">À propos</div><div style="color:#919191;line-height:1.6">Ondelya ${esc(ab.version||'')}<br>Licence GPL-3.0 · code source sur github.com/gabter38/ondelya-android</div>`}
+    const plat=(ic,name,state,ok,id)=>`<div class="row b tap rise" ${rise(1)} ${id?`id="${id}"`:''} style="border:1px solid #262626;margin-bottom:8px;padding:12px;background:#0f0f0f"><div class="cv" style="width:40px;height:40px;display:flex;align-items:center;justify-content:center;background:#171717">${I(ic)}</div><div class="t"><b>${name}</b><span style="${ok?'color:#4ade80':''}">${state}</span></div>${id?I('chevron-right'):''}</div>`;
+    el.innerHTML=`<h1 class="rise">Comptes</h1>`
+     +(a.signedIn?`<div class="row rise" ${rise(0)} style="margin-bottom:12px"><div class="cv" style="border-radius:50%;width:52px;height:52px" ${img(a.img)}></div><div class="t"><b>${esc(a.name||'Compte YouTube Music')}</b><span>${esc(a.email||'')}</span></div></div>`:'')
+     +plat('music','YouTube Music',a.signedIn?'Connecté':'Se connecter',a.signedIn,a.signedIn?'logout':'login')
+     +plat('link','Spotify','Import par lien : colle un lien dans la recherche',false,'')
+     +plat('link','Deezer','Import par lien : colle un lien dans la recherche',false,'')
+     +[['Apple Music'],['Tidal'],['Subsonic'],['Jellyfin'],['Plex']].map(x=>plat('lock',x[0],'Pas encore disponible sur téléphone',false,'')).join('')
+     +`<div class="label" style="margin-top:26px">À propos</div><div style="color:#919191;line-height:1.6">Ondelya ${esc(ab.version||'')}<br>Licence GPL-3.0 · code source sur github.com/gabter38/ondelya-android</div>`}
   else if(cur.v==='library'){const r=await native('library');lists.library=r.items||[];const saved=store.get('pl')||[];lists.saved=saved;
     el.innerHTML=`<h1 class="rise">Playlists</h1>`+((lists.library.length||saved.length)?`<div class="grid">${saved.map((x,k)=>cardHTML({title:x.title,sub:'Importée · '+x.items.length+' titres',img:(x.items[0]||{}).img},k,'saved')).join('')}${lists.library.map((x,k)=>cardHTML(x,k+saved.length,'library')).join('')}</div>`:'<div class="empty">Aucune playlist.<br>Connecte-toi à YouTube Music dans <b>Compte</b>, ou colle un lien Spotify ou Deezer dans la recherche.</div>')}
   else if(cur.v==='playlist'){const loc=cur.t==='local';const r=loc?{title:cur.title,items:cur.items}:await native('open',{t:cur.t,id:cur.id,title:cur.title});lists.pl=r.items||[];ctx=lists.pl;
@@ -231,24 +236,9 @@ function paint(){const has=!!S.id;$('#bar').classList.toggle('off',!has);$('#bar
   ['#ptog','#ftog'].forEach(s=>$(s).innerHTML=S.playing?pause:play);
   document.querySelectorAll('[data-a=shuffle]').forEach(e=>e.classList.toggle('off-i',!S.shuffle));document.querySelectorAll('[data-a=repeat]').forEach(e=>e.classList.toggle('off-i',!S.repeat));
   document.querySelectorAll('.tr').forEach(e=>e.classList.toggle('on',(ctx[+e.dataset.play]||{}).id===S.id));}
-function tick(){$('#fp').textContent=fmt(S.pos);$('#fd').textContent=fmt(S.dur)}
+function tick(){if(S.dragging)return;const p=S.dur?Math.min(100,S.pos/S.dur*100):0;['#mline i','#fline i'].forEach(q=>$(q).style.width=p+'%');$('#fp').textContent=fmt(S.pos);$('#fd').textContent=fmt(S.dur)}
 let lastSong=null,lyr=null;
 window.__state=s=>{const changed=s.id!==S.id;S={...S,...s};if(changed||!lastSong){lastSong=S.id;if(changed&&S.id){accentFrom(S.img);loadLyrics()}}paint();tick();if(lyr)lyr.at(S.pos)};
-/* ---------- barre de progression ondulée, façon Samsung : la partie jouée ondule pendant la lecture ---------- */
-const wave={amp:0,phase:0,last:performance.now(),prog:0};
-function drawWave(cv,big){const dpr=window.devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
- const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);const y0=h/2,xp=Math.max(0,Math.min(w,wave.prog*w)),acc=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'#e8b48c';
- const wl=big?26:20,A=wave.amp*(big?5.5:2.6),lw=big?5:3;g.lineCap='round';g.lineJoin='round';
- g.strokeStyle='rgba(255,255,255,.22)';g.lineWidth=lw;g.beginPath();g.moveTo(xp,y0);g.lineTo(w,y0);g.stroke();
- g.strokeStyle=acc;g.shadowColor=acc;g.shadowBlur=big?10:6;g.lineWidth=lw;g.beginPath();
- for(let x=0;x<=xp;x+=2){const env=Math.min(1,x/14)*Math.min(1,(xp-x)/10+.35);const y=y0+Math.sin(x/wl*Math.PI*2-wave.phase)*A*env;if(x===0)g.moveTo(x,y);else g.lineTo(x,y)}g.stroke();g.shadowBlur=0;
- if(big){g.fillStyle='#fff';g.shadowColor=acc;g.shadowBlur=14;g.beginPath();g.arc(xp,y0,7.5,0,6.283);g.fill();g.shadowBlur=0}}
-function waveLoop(now){const dt=Math.min(.05,(now-wave.last)/1000);wave.last=now;
- wave.amp+=((S.playing?1:0)-wave.amp)*Math.min(1,dt*6);if(S.playing)wave.phase+=dt*5.2;
- wave.prog=S.dur?Math.min(1,S.pos/S.dur):0;
- if(S.id){if(!$('#bar').classList.contains('off'))drawWave($('#mline'),false);if($('#full').classList.contains('on')&&!$('#f-main').classList.contains('off'))drawWave($('#fline'),true)}
- requestAnimationFrame(waveLoop)}
-requestAnimationFrame(waveLoop);
 /* ---------- plein écran ---------- */
 function fly(open){const from=$(open?'#mini':'#big').getBoundingClientRect(),to=$(open?'#big':'#mini').getBoundingClientRect(),f=document.createElement('div');f.className='fly';
  const set=r=>Object.assign(f.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',backgroundImage:S.img?`url('${S.img}')`:'none'});set(from);document.body.appendChild(f);const big=$('#big');big.style.opacity=0;
@@ -308,8 +298,14 @@ document.addEventListener('click',e=>{const t=e.target.closest('#savepl,#login,#
  if(t.dataset.a){native('act',{a:t.dataset.a});if(!HAS){if(t.dataset.a==='toggle'){S.playing=!S.playing;paint()}}return}});
 $('#qin').addEventListener('keydown',e=>{if(e.key==='Enter'){const q=e.target.value.trim();if(!q)return;e.target.blur();dir='push';if(isLink(q))stack.push({v:'import',url:q});else stack.push({v:'search',q});render()}});
 $('#qin').addEventListener('focus',()=>{if(stack[stack.length-1].v!=='search'){dir='push';stack.push({v:'search'});render()}});
-const seekAt=(el,ev)=>{const r=el.getBoundingClientRect();const f=Math.min(1,Math.max(0,((ev.touches?ev.touches[0]:ev).clientX-r.left)/r.width));native('act',{a:'seek',ms:Math.round(f*S.dur)})};
-$('#fline').addEventListener('click',e=>seekAt($('#fline'),e));
+/* barre de lecture : on la saisit dans une large zone, on la fait glisser, et la position est validée au relâchement */
+(()=>{const z=$('#fseek'),line=$('#fline');let id=null;
+ const frac=e=>{const r=line.getBoundingClientRect();return Math.min(1,Math.max(0,(e.clientX-r.left)/r.width))};
+ const show=f=>{$('#fline i').style.width=f*100+'%';$('#fp').textContent=fmt(f*S.dur)};
+ z.addEventListener('pointerdown',e=>{if(!S.dur)return;id=e.pointerId;z.setPointerCapture(id);S.dragging=true;z.classList.add('drag');show(frac(e))});
+ z.addEventListener('pointermove',e=>{if(e.pointerId===id)show(frac(e))});
+ const end=e=>{if(e.pointerId!==id)return;const f=frac(e);id=null;z.classList.remove('drag');native('act',{a:'seek',ms:Math.round(f*S.dur)});S.pos=f*S.dur;setTimeout(()=>{S.dragging=false;tick()},350)};
+ z.addEventListener('pointerup',end);z.addEventListener('pointercancel',e=>{if(e.pointerId===id){id=null;S.dragging=false;z.classList.remove('drag');tick()}})})();
 $('#sheet').addEventListener('click',e=>{const p=e.target.closest('p');if(!p||!lyr)return;const k=lyr.rows.indexOf(p);if(k>=0)native('act',{a:'seek',ms:lyr.lines[k].t})});
 /* geste sur la carte du bas : vers le haut pour ouvrir, de côté pour changer de titre */
 (()=>{const b=$('#bar');let x0=0,y0=0,drag=false;

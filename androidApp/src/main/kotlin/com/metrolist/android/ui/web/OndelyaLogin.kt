@@ -2,8 +2,10 @@
  * Ondelya (version modifiée de Metrolist, 2026)
  * Licensed under GPL-3.0 | See git history for contributors
  *
- * La connexion d'Ondelya, comme sur Windows : une fenêtre de navigateur ouvre la page de connexion
- * de Google, puis les cookies de YouTube Music sont repris dès que la connexion aboutit.
+ * La connexion d'Ondelya, comme sur Windows : une fenêtre de navigateur ouvre la connexion Google,
+ * puis les cookies de YouTube Music sont repris dès qu'ils existent. Windows lit les cookies de la
+ * page ; ici on les lit de la même façon, puis on attend que la page de YouTube Music ait publié sa
+ * configuration (visiteur, compte) avant d'enregistrer la session.
  */
 
 package com.metrolist.android.ui.web
@@ -39,14 +41,32 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.metrolist.shared.auth.AuthManager
 import com.metrolist.shared.auth.hasSupportedYouTubeAuthCookie
+import com.metrolist.shared.state.GlobalInnerTube
+import com.metrolist.shared.state.SongLikeState
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 import org.json.JSONObject
+import org.json.JSONTokener
+import kotlin.coroutines.resume
 import androidx.compose.ui.graphics.Color as ComposeColor
 
-private const val LOGIN_URL = "https://accounts.google.com/ServiceLogin?service=youtube&continue=https%3A%2F%2Fmusic.youtube.com%2F"
-private const val CHROME_UA =
-    "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
+private const val LOGIN_URL = "https://accounts.google.com/ServiceLogin?continue=https%3A%2F%2Fmusic.youtube.com"
+private const val MUSIC_HOST = "music.youtube.com"
+private const val READ_CONFIG =
+    "(function(){var c=window.yt&&window.yt.config_;return c?JSON.stringify({v:c.VISITOR_DATA||'',d:c.DATASYNC_ID||'',u:String(c.SESSION_INDEX||'0')}):''})()"
+
+private suspend fun WebView.run(script: String): String? =
+    suspendCancellableCoroutine { continuation ->
+        post { evaluateJavascript(script) { continuation.resume(it) } }
+    }
+
+/** Le résultat d'evaluateJavascript est un littéral JSON : on en tire la chaîne qu'il contient. */
+private fun unquote(raw: String?): String? {
+    if (raw.isNullOrBlank() || raw == "null") return null
+    return (JSONTokener(raw).nextValue() as? String)?.takeIf { it.isNotBlank() }
+}
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
@@ -54,9 +74,55 @@ fun OndelyaLogin(onDone: (Boolean) -> Unit) {
     val scope = rememberCoroutineScope()
     val auth = remember { AuthManager() }
     var busy by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf("Connecte-toi avec ton compte Google.") }
+    var view by remember { mutableStateOf<WebView?>(null) }
+    var message by remember { mutableStateOf("Connecte-toi avec ton compte Google") }
 
     BackHandler { onDone(false) }
+
+    // Cherche la session jusqu'à ce que la page ait publié sa configuration, puis l'enregistre.
+    fun finish(web: WebView) {
+        if (busy) return
+        busy = true
+        message = "Connexion en cours…"
+        scope.launch {
+            var saved = false
+            var attempt = 0
+            while (!saved && attempt < 24) {
+                attempt += 1
+                val cookie = CookieManager.getInstance().getCookie("https://$MUSIC_HOST").orEmpty()
+                if (hasSupportedYouTubeAuthCookie(cookie)) {
+                    val config = unquote(web.run(READ_CONFIG))?.let { runCatching { JSONObject(it) }.getOrNull() }
+                    var visitor = config?.optString("v").orEmpty()
+                    if (visitor.isBlank() && attempt >= 8) {
+                        visitor = runCatching { GlobalInnerTube.instance.fetchFreshVisitorData() }.getOrNull().orEmpty()
+                    }
+                    if (visitor.isNotBlank()) {
+                        saved =
+                            try {
+                                auth.validateAndSaveCredentials(
+                                    cookie = cookie,
+                                    visitorData = visitor,
+                                    dataSyncId = config?.optString("d").orEmpty().substringBefore("||"),
+                                    authUser = config?.optString("u").orEmpty().ifBlank { "0" },
+                                )
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (_: Exception) {
+                                false
+                            }
+                    }
+                }
+                if (!saved) delay(800)
+            }
+            if (saved) {
+                SongLikeState.refreshLikesFromRemoteAsync()
+                onDone(true)
+            } else {
+                busy = false
+                message = "Pas encore connecté. Connecte-toi, puis touche Terminé."
+            }
+        }
+    }
 
     Column(
         Modifier
@@ -70,7 +136,10 @@ fun OndelyaLogin(onDone: (Boolean) -> Unit) {
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(message, color = ComposeColor(0xFFFAFAFA), modifier = Modifier.padding(start = 8.dp))
-            TextButton(onClick = { onDone(false) }) { Text("Annuler", color = ComposeColor(0xFFFAFAFA)) }
+            Row {
+                TextButton(onClick = { view?.let(::finish) }, enabled = !busy) { Text("Terminé", color = ComposeColor(0xFFFAFAFA)) }
+                TextButton(onClick = { onDone(false) }) { Text("Annuler", color = ComposeColor(0xFFFAFAFA)) }
+            }
         }
         AndroidView(
             modifier = Modifier.fillMaxSize(),
@@ -79,49 +148,23 @@ fun OndelyaLogin(onDone: (Boolean) -> Unit) {
                     setBackgroundColor(Color.parseColor("#070707"))
                     settings.javaScriptEnabled = true
                     settings.domStorageEnabled = true
-                    settings.userAgentString = CHROME_UA
+                    settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                    settings.allowFileAccess = false
+                    settings.setSupportMultipleWindows(false)
                     settings.cacheMode = WebSettings.LOAD_DEFAULT
+                    settings.userAgentString = WebSettings.getDefaultUserAgent(ctx)
                     CookieManager.getInstance().setAcceptCookie(true)
                     CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
                     webViewClient =
                         object : WebViewClient() {
                             override fun onPageFinished(
-                                view: WebView,
+                                web: WebView,
                                 url: String?,
                             ) {
-                                if (busy || url == null || !url.startsWith("https://music.youtube.com")) return
-                                val cookie = CookieManager.getInstance().getCookie("https://music.youtube.com").orEmpty()
-                                if (!hasSupportedYouTubeAuthCookie(cookie)) return
-                                busy = true
-                                message = "Connexion en cours…"
-                                view.evaluateJavascript(
-                                    "(function(){var c=window.yt&&window.yt.config_;return c?JSON.stringify({v:c.VISITOR_DATA||'',d:c.DATASYNC_ID||'',u:c.SESSION_INDEX||'0'}):''})()",
-                                ) { raw ->
-                                    scope.launch {
-                                        val ok =
-                                            try {
-                                                val json = JSONObject(JSONObject("{\"x\":$raw}").getString("x"))
-                                                auth.validateAndSaveCredentials(
-                                                    cookie = cookie,
-                                                    visitorData = json.optString("v"),
-                                                    dataSyncId = json.optString("d"),
-                                                    authUser = json.optString("u", "0"),
-                                                )
-                                            } catch (e: CancellationException) {
-                                                throw e
-                                            } catch (_: Exception) {
-                                                false
-                                            }
-                                        if (ok) {
-                                            onDone(true)
-                                        } else {
-                                            busy = false
-                                            message = "La connexion a échoué, réessaie."
-                                        }
-                                    }
-                                }
+                                if (url != null && android.net.Uri.parse(url).host == MUSIC_HOST) finish(web)
                             }
                         }
+                    view = this
                     loadUrl(LOGIN_URL)
                 }
             },
