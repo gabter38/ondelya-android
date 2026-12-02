@@ -37,7 +37,8 @@ h1{font-size:22px;font-weight:700;margin-bottom:12px;display:flex;justify-conten
 .sq{width:36px;height:34px;border:1px solid var(--line);border-radius:9px;display:flex;align-items:center;justify-content:center}
 .box{border:1px solid var(--line);border-radius:10px;padding:4px;margin-bottom:22px;background:linear-gradient(180deg,#0f0f0f,#0b0b0b)}
 .row{display:flex;align-items:center;gap:12px;padding:6px 7px;border-radius:8px}.row:active{background:#50505033}
-.cv{width:45px;height:45px;border-radius:6px;flex:none;background:#1b1b1b center/cover no-repeat;box-shadow:0 1px 0 #ffffff0d inset;position:relative}.cv::after,#big::after{content:"";position:absolute;top:5%;right:5%;width:20%;max-width:36px;aspect-ratio:1;background:url(mark.png) center/contain no-repeat;opacity:.5;pointer-events:none}
+#acct.photo{width:30px;height:30px;border-radius:50%;background-size:cover;background-position:center}#acct.photo .i{display:none}
+.cv{width:45px;height:45px;border-radius:6px;flex:none;background:#1b1b1b center/cover no-repeat;box-shadow:0 1px 0 #ffffff0d inset}
 .t{min-width:0;flex:1}.t b,.t span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:400}.t span{color:var(--muted);font-size:12.5px;margin-top:3px}
 .t b{font-weight:500}
 .shelf{display:flex;gap:12px;overflow-x:auto;margin:0 -14px 22px;padding:2px 14px 6px;scrollbar-width:none;scroll-snap-type:x proximity}.shelf::-webkit-scrollbar{display:none}
@@ -310,7 +311,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('#pclose,[data-pl
  if(t.id==='platout'){const c=stack[stack.length-1];native('platout',{p:c.p}).then(()=>{toast('Déconnecté');window.__back()});return}
  if(t.dataset.pl!==undefined){const c=stack[stack.length-1];dir='push';stack.push({v:'import',p:c.p,pid:t.dataset.pl});render();return}
  if(t.id==='login'){native('login',{p:'ytm'});return}
- if(t.id==='logout'){native('logout').then(()=>{toast('Déconnecté');render()});return}
+ if(t.id==='logout'){native('logout').then(()=>{toast('Déconnecté');avatar();render()});return}
  if(t.id==='savepl'){const cur=stack[stack.length-1];if(cur.result){const all=store.get('pl')||[];all.unshift({title:cur.result.title,items:cur.result.items});store.set('pl',all);toast('Playlist enregistrée dans ta bibliothèque')}return}
  if(t.id==='open'||t.id==='mini'){full(true);tab('main');return}
  if(t.id==='closef'){full(false);return}
@@ -359,7 +360,10 @@ document.addEventListener('click',e=>{const t=e.target.closest('#uinst,#uretry,#
  updDismissed=(t.dataset.k||updDismissed);if(!window.__whats)sheet(false)});
 (async()=>{if(!HAS)return;const a=await native('about');const seen=localStorage.getItem('seen');if(a.version&&seen&&seen!==a.version){const w=await native('whatsnew');if(w.notes){window.__whats=true;$('#uh').textContent=`Nouveautés de la ${w.version||a.version}`;$('#un').textContent=notes(w.notes);$('#un').style.display='block';$('#ub').style.display='none';$('#ubt').innerHTML=`<div class="play b" id="wclose">C'est noté</div>`;sheet(true)}}
  if(a.version)localStorage.setItem('seen',a.version)})();
-window.__login=ok=>{if(ok){toast('Connecté');dir='fade';stack=[{v:'home'}];render()}};
+async function avatar(){const a=await native('account');const b=$('#acct');if(a.signedIn&&a.img){b.classList.add('photo');b.style.backgroundImage=`url('${a.img}')`}else{b.classList.remove('photo');b.style.backgroundImage=''}return a}
+function avatarSoon(){[0,2500,7000,15000].forEach(t=>setTimeout(avatar,t))}
+window.__login=ok=>{if(ok){toast('Connecté');dir='fade';stack=[{v:'home'}];render();avatarSoon()}};
+setTimeout(avatarSoon,600);
 render();if(HAS&&Android.ready)Android.ready();
 if(!HAS){if(new URLSearchParams(location.search).has('still'))document.head.insertAdjacentHTML('beforeend','<style>*,*::before,*::after{animation-duration:1ms!important;animation-delay:0s!important;transition-duration:1ms!important}</style>');const q=new URLSearchParams(location.search).get('s');if(q==='play'||q==='full'||q==='lyr'){S={id:'m1',title:'Dans une autre vie',artist:'Tibz',img:'',playing:true,pos:+(new URLSearchParams(location.search).get('pos')||9000),dur:214000,shuffle:false,repeat:0};paint();tick();loadLyrics().then(()=>{if(q!=='play')full(true);if(q==='lyr')tab('lyr')})}if(q==='menu')setTimeout(()=>{$('#drawer').classList.add('on');$('#scrim').classList.add('on')},300)}
 </script></body></html>

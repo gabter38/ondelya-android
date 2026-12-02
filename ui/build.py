@@ -24,7 +24,6 @@ page = page.replace('__ICONS__', json.dumps(icons))
 (out / 'index.html').write_text(page, encoding='utf-8')
 for weight in ['Regular', 'Medium', 'SemiBold', 'Bold']:
     shutil.copy(fonts_dir / f'Inter-{weight}.ttf', out / 'fonts' / f'Inter-{weight}.ttf')
-shutil.copy(root / 'ui' / 'mark.png', out / 'mark.png')
 (out / 'version.json').write_text(
     json.dumps({'ui': (root / 'ui' / 'VERSION').read_text().strip()}), encoding='utf-8')
 print('ok', len(icons), 'icônes')
