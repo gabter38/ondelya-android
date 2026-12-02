@@ -309,6 +309,8 @@ private class OndelyaBridge(
                 val context = view.context
                 var extra: JSONObject? = null
                 when (args.optString("a")) {
+                    "state" -> extra = JSONObject(updateJson(AppUpdateManager.state.value))
+
                     "check" -> {
                         AppUpdateManager.check(context)
                         extra = JSONObject(updateJson(AppUpdateManager.state.value))

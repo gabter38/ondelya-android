@@ -387,6 +387,11 @@ async function avatar(){const a=await native('account');const b=$('#acct');if(a.
 function avatarSoon(){[0,2500,7000,15000].forEach(t=>setTimeout(avatar,t))}
 window.__login=ok=>{if(ok){toast('Connecté');dir='fade';stack=[{v:'home'}];render();avatarSoon()}};
 setTimeout(avatarSoon,600);
+/* mises à jour : recherche au démarrage, puis toutes les 15 minutes ; l'état est relu toutes les 30 secondes */
+const updPush=r=>{if(r&&r.kind&&window.__update)window.__update(r)};
+const updCheck=()=>native('update',{a:'check'}).then(updPush);
+setTimeout(updCheck,3500);setInterval(updCheck,900000);
+setInterval(()=>native('update',{a:'state'}).then(updPush),30000);
 render();if(HAS&&Android.ready)Android.ready();
 if(!HAS){if(new URLSearchParams(location.search).has('still'))document.head.insertAdjacentHTML('beforeend','<style>*,*::before,*::after{animation-duration:1ms!important;animation-delay:0s!important;transition-duration:1ms!important}</style>');const q=new URLSearchParams(location.search).get('s');if(q==='play'||q==='full'||q==='lyr'){S={id:'m1',title:'Dans une autre vie',artist:'Tibz',img:'',playing:true,pos:+(new URLSearchParams(location.search).get('pos')||9000),dur:214000,shuffle:false,repeat:0};paint();tick();loadLyrics().then(()=>{if(q!=='play')full(true);if(q==='lyr')tab('lyr')})}if(q==='menu')setTimeout(()=>{$('#drawer').classList.add('on');$('#scrim').classList.add('on')},300)}
 </script></body></html>
