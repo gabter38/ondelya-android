@@ -311,7 +311,11 @@ class MainActivity : ComponentActivity() {
                 LocalDensity provides density,
             ) {
                 val app = application as App
-                var onboardingComplete by remember { mutableStateOf(app.onboardingManager.isComplete) }
+                // Pas d'écran d'accueil d'origine : Ondelya a le sien.
+                var onboardingComplete by remember {
+                    if (!app.onboardingManager.isComplete) app.completeOnboarding(false)
+                    mutableStateOf(true)
+                }
                 Box(Modifier.fillMaxSize().onGloballyPositioned { startupPresentation.contentLaidOut = true }) {
                     if (onboardingComplete) {
                         MetrolistApp(
@@ -326,29 +330,25 @@ class MainActivity : ComponentActivity() {
                                 }
                             },
                         )
-                        // L'interface d'Ondelya couvre l'appli ; le compte et les réglages restent ceux d'origine.
-                        var showWeb by remember { mutableStateOf(true) }
+                        // L'interface d'Ondelya couvre toute l'appli.
+                        var showLogin by remember { mutableStateOf(false) }
+                        var loginTick by remember { mutableStateOf(0) }
                         val webPlayer = koinViewModel<com.metrolist.android.viewmodels.PlaybackViewModel>().playerConnection
-                        if (showWeb) {
-                            androidx.compose.foundation.layout.Box(
-                                Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF070707)),
-                            ) {
-                                com.metrolist.android.ui.web.OndelyaWebUi(
-                                    player = webPlayer,
-                                    onOpenNative = { showWeb = false },
+                        androidx.compose.foundation.layout.Box(
+                            Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF070707)),
+                        ) {
+                            com.metrolist.android.ui.web.OndelyaWebUi(
+                                player = webPlayer,
+                                onLogin = { showLogin = true },
+                                loginTick = loginTick,
+                            )
+                            if (showLogin) {
+                                com.metrolist.android.ui.web.OndelyaLogin(
+                                    onDone = { ok ->
+                                        showLogin = false
+                                        if (ok) loginTick += 1
+                                    },
                                 )
-                            }
-                        } else {
-                            androidx.compose.material3.TextButton(
-                                onClick = { showWeb = true },
-                                modifier =
-                                    Modifier
-                                        .align(androidx.compose.ui.Alignment.BottomStart)
-                                        .windowInsetsPadding(WindowInsets.systemBars)
-                                        .padding(start = 12.dp, bottom = 160.dp)
-                                        .background(androidx.compose.ui.graphics.Color(0xFF171717), androidx.compose.foundation.shape.RoundedCornerShape(8.dp)),
-                            ) {
-                                androidx.compose.material3.Text("← Ondelya")
                             }
                         }
                     } else {

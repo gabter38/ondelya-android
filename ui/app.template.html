@@ -128,6 +128,21 @@ async function render(){
   else if(cur.v==='search'){
     if(!cur.q){el.innerHTML=`<div class="label">Parcourir</div><div class="grid" style="gap:8px">${TOPS.map(t=>`<div class="tile b" data-q="${esc(t)}"><div class="cv"></div>${esc(t)}</div>`).join('')}</div>`}
     else{const r=await native('search',{q:cur.q});lists.search=r.items||[];el.innerHTML=lists.search.length?lists.search.map((x,k)=>rowHTML(x,k,'search')).join(''):'<div class="empty">Aucun résultat</div>'}}
+  else if(['recents','titles','albums','artists'].includes(cur.v)){
+    const ids={recents:'FEmusic_history',titles:'FEmusic_liked_videos',albums:'FEmusic_liked_albums',artists:'FEmusic_library_corpus_track_artists'};
+    const names={recents:'Récents',titles:'Titres',albums:'Albums',artists:'Artistes'};
+    const r=await native('browse',{id:ids[cur.v]});lists[cur.v]=r.items||[];
+    const grid=cur.v==='albums'||cur.v==='artists';
+    el.innerHTML=`<h1>${names[cur.v]}</h1>`+(lists[cur.v].length?(grid?`<div class="grid">${lists[cur.v].map((x,k)=>cardHTML(x,k,cur.v)).join('')}</div>`:lists[cur.v].map((x,k)=>rowHTML(x,k,cur.v)).join('')):'<div class="empty">Rien ici pour le moment. Connecte-toi à YouTube Music dans Compte.</div>')}
+  else if(cur.v==='artist'){const r=await native('artist',{id:cur.id});lists.artist=[];let h=`<h1>${esc(cur.title||'')}</h1>`;
+    (r.sections||[]).forEach(sec=>{const base=lists.artist.length;lists.artist.push(...sec.items);
+      if(sec.items.every(x=>x.t==='song'))h+=`<div class="label">${esc(sec.title)}</div><div class="box">${sec.items.map((x,k)=>rowHTML(x,base+k,'artist')).join('')}</div>`;
+      else h+=`<div class="label">${esc(sec.title)}</div><div class="shelf">${sec.items.map((x,k)=>cardHTML(x,base+k,'artist')).join('')}</div>`});
+    el.innerHTML=h}
+  else if(cur.v==='account'){const a=await native('account');const ab=await native('about');
+    el.innerHTML=`<h1>Compte</h1>`+(a.signedIn?`<div class="row" style="margin-bottom:14px"><div class="cv" style="border-radius:50%;width:56px;height:56px" ${img(a.img)}></div><div class="t"><b>${esc(a.name||'Compte YouTube Music')}</b><span>${esc(a.email||'')}</span></div></div><div class="play b" id="logout" style="background:#171717;color:#fafafa;border:1px solid #262626;justify-content:center">${I('log-out')}Se déconnecter</div>`
+      :`<p style="color:#919191;margin-bottom:14px;line-height:1.5">Connecte-toi pour retrouver tes playlists, tes titres likés et ton historique, comme sur ton PC.</p><div class="play b" id="login" style="justify-content:center">${I('circle-user-round')}Se connecter à YouTube Music</div>`)
+      +`<div class="label" style="margin-top:28px">À propos</div><div style="color:#919191;line-height:1.6">Ondelya ${esc(ab.version||'')}<br>Licence GPL-3.0 · code source sur github.com/gabter38/ondelya-android</div>`}
   else if(cur.v==='library'){const r=await native('library');lists.library=r.items||[];el.innerHTML=`<h1>Playlists</h1>`+(lists.library.length?`<div class="grid">${lists.library.map((x,k)=>cardHTML(x,k,'library')).join('')}</div>`:'<div class="empty">Aucune playlist. Connecte-toi à YouTube dans le menu du compte.</div>')}
   else if(cur.v==='playlist'){const r=await native('open',{t:cur.t,id:cur.id,title:cur.title});lists.pl=r.items||[];ctx=lists.pl;
     el.innerHTML=`<div class="head"><div class="cv" ${img(cur.img)}></div><div><small>${cur.t==='album'?'Album':'Playlist'}</small><h2>${esc(r.title||cur.title)}</h2><small>${lists.pl.length} titres</small></div></div>
@@ -139,7 +154,7 @@ const nav=(v)=>{stack=[{v}];render();shut()};
 async function playList(items,index,title){await native('play',{songs:items.filter(x=>x.t==='song'),index,title});}
 function openItem(src,k){const x=(lists[src]||[])[+k];if(!x)return;
   if(x.t==='song'){const songs=(lists[src]||[]);const only=songs.filter(s=>s.t==='song');playList(only,Math.max(0,only.indexOf(x)),x.title)}
-  else if(x.t==='artist'){stack.push({v:'search',q:x.title});render()}
+  else if(x.t==='artist')go('artist',{id:x.id,title:x.title});
   else go('playlist',{t:x.t,id:x.id,title:x.title,img:x.img})}
 /* ---------- barre, lecteur ---------- */
 const play=I('play-filled'),pause=I('pause-filled');
@@ -182,16 +197,20 @@ function parseLRC(txt){const out=[];(txt||'').split('\n').forEach(l=>{const m=[.
 async function loadLyrics(){lyr=null;$('#sheet').innerHTML='';const id=S.id;const r=await native('lyrics',{id:S.id,title:S.title,artist:S.artist,dur:S.dur});if(id!==S.id)return;
  const lines=parseLRC(r.lrc);if(!lines.length){$('#sheet').innerHTML='<p style="opacity:.5">Pas de paroles synchronisées</p>';return}lyr=new Lyrics(lines);lyr.at(S.pos)}
 /* ---------- tiroir ---------- */
-const NAV=[['home','house','Accueil'],['search','search','Recherche'],['library','list-music','Playlists']];
-$('#drawer').innerHTML=NAV.map(([k,i,l])=>`<div class="nv b" data-go="${k}">${I(i)}${l}</div>`).join('')+`<div class="sec">Compte</div><div class="nv b" data-native="login">${I('circle-user-round')}Compte et réglages</div>`;
-$('#nav').innerHTML=NAV.map(([k,i,l])=>`<div class="b" data-go="${k}">${I(i)}${l}</div>`).join('');
+const NAV=[['home','house','Accueil'],['search','search','Recherche'],['recents','rotate-ccw-clock','Récents']];
+const LIB=[['titles','music','Titres'],['albums','disc-3','Albums'],['artists','user','Artistes'],['library','list-music','Playlists']];
+const navItem=([k,i,l])=>`<div class="nv b" data-go="${k}">${I(i)}${l}</div>`;
+$('#drawer').innerHTML=NAV.map(navItem).join('')+`<div class="sec">Bibliothèque</div>`+LIB.map(navItem).join('')+`<div class="sec">Compte</div><div class="nv b" data-go="account">${I('circle-user-round')}Compte</div>`;
+$('#nav').innerHTML=[NAV[0],NAV[1],['library','list-music','Bibliothèque']].map(([k,i,l])=>`<div class="b" data-go="${k}">${I(i)}${l}</div>`).join('');
 function shut(){$('#drawer').classList.remove('on');$('#scrim').classList.remove('on')}
 /* ---------- événements ---------- */
-document.addEventListener('click',e=>{const t=e.target.closest('[data-go],[data-open],[data-play],[data-playall],[data-a],[data-q],[data-native],[data-tab],#menu,#back,#acct,#scrim,#open,#closef,#olyr');if(!t)return;
+document.addEventListener('click',e=>{const t=e.target.closest('#login,#logout,[data-go],[data-open],[data-play],[data-playall],[data-a],[data-q],[data-native],[data-tab],#menu,#back,#acct,#scrim,#open,#closef,#olyr');if(!t)return;
  if(t.id==='menu'){$('#drawer').classList.add('on');$('#scrim').classList.add('on');return}
  if(t.id==='scrim'){shut();return}
  if(t.id==='back'){window.__back();return}
- if(t.id==='acct'||t.dataset.native){shut();native('native',{to:'login'});return}
+ if(t.id==='acct'){shut();stack.push({v:'account'});render();return}
+ if(t.id==='login'){native('login');return}
+ if(t.id==='logout'){native('logout').then(()=>{toast('Déconnecté');render()});return}
  if(t.id==='open'){full(true);tab('main');return}
  if(t.id==='olyr'){full(true);tab('lyr');return}
  if(t.id==='closef'){full(false);return}
@@ -209,6 +228,7 @@ const seekAt=(el,ev)=>{const r=el.getBoundingClientRect();const f=Math.min(1,Mat
 $('#sheet').addEventListener('click',e=>{const p=e.target.closest('p');if(!p||!lyr)return;const k=lyr.rows.indexOf(p);if(k>=0)native('act',{a:'seek',ms:lyr.lines[k].t})});
 window.__back=()=>{if($('#full').classList.contains('on')){full(false);return true}if($('#drawer').classList.contains('on')){shut();return true}if(stack.length>1){stack.pop();render();return true}return false};
 window.__toast=toast;
+window.__login=ok=>{if(ok){toast('Connecté');stack=[{v:'home'}];render()}};
 render();if(window.Android&&Android.ready)Android.ready();
 if(!(window.Android&&Android.call)){const q=new URLSearchParams(location.search).get('s');if(q==='play'||q==='full'||q==='lyr'){S={id:'m1',title:'Dans une autre vie',artist:'Tibz',img:'',playing:true,pos:9000,dur:214000,shuffle:false,repeat:0};paint();tick();loadLyrics().then(()=>{if(q!=='play')full(true);if(q==='lyr')tab('lyr')})}if(q==='menu')setTimeout(()=>{$('#drawer').classList.add('on');$('#scrim').classList.add('on')},300)}
 </script></body></html>

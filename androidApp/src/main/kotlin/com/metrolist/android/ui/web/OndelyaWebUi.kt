@@ -10,6 +10,8 @@
 
 package com.metrolist.android.ui.web
 
+import com.metrolist.shared.auth.AuthManager
+import com.metrolist.android.BuildConfig
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.graphics.Color
@@ -61,7 +63,8 @@ private const val UI_ASSET = "file:///android_asset/ui/index.html"
 @Composable
 fun OndelyaWebUi(
     player: PlayerConnection?,
-    onOpenNative: () -> Unit,
+    onLogin: () -> Unit,
+    loginTick: Int,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -104,6 +107,10 @@ fun OndelyaWebUi(
         }
     }
 
+    LaunchedEffect(loginTick) {
+        if (loginTick > 0) web?.evaluateJavascript("window.__login&&window.__login(true)", null)
+    }
+
     DisposableEffect(Unit) { onDispose { web?.destroy() } }
 
     AndroidView(
@@ -132,7 +139,7 @@ fun OndelyaWebUi(
                         }
                     }
                 addJavascriptInterface(
-                    OndelyaBridge(this, scope, player, onOpenNative),
+                    OndelyaBridge(this, scope, player, onLogin),
                     "Android",
                 )
                 loadUrl("$UI_URL?h=${System.currentTimeMillis() / 600_000}")
@@ -146,7 +153,7 @@ private class OndelyaBridge(
     private val view: WebView,
     private val scope: CoroutineScope,
     private val player: PlayerConnection?,
-    private val openNative: () -> Unit,
+    private val onLogin: () -> Unit,
 ) {
     @JavascriptInterface
     fun ready() = Unit
@@ -260,9 +267,47 @@ private class OndelyaBridge(
                 JSONObject().put("lrc", result?.lyrics.orEmpty())
             }
 
-            "native" -> {
-                view.post { openNative() }
+            "login" -> {
+                view.post { onLogin() }
                 JSONObject()
+            }
+
+            "logout" -> {
+                AuthManager().clearAllCredentials()
+                JSONObject()
+            }
+
+            "account" -> {
+                val auth = AuthManager()
+                JSONObject()
+                    .put("signedIn", auth.isLoggedIn)
+                    .put("name", auth.accountName)
+                    .put("email", auth.accountEmail)
+                    .put("img", auth.accountThumbnail)
+            }
+
+            "about" -> JSONObject().put("version", BuildConfig.VERSION_NAME)
+
+            "browse" ->
+                JSONObject().put(
+                    "items",
+                    JSONArray(
+                        repo
+                            .getBrowsePageData(args.getString("id"))
+                            .sections
+                            .flatMap { it.items }
+                            .map { it.toJson() }
+                            .filter { it.optString("t") != "other" },
+                    ),
+                )
+
+            "artist" -> {
+                val sections = JSONArray()
+                repo.getArtist(args.getString("id")).sections.forEach { (title, items) ->
+                    val json = items.map { it.toJson() }.filter { it.optString("t") != "other" }
+                    if (json.isNotEmpty()) sections.put(JSONObject().put("title", title).put("items", JSONArray(json)))
+                }
+                JSONObject().put("sections", sections)
             }
 
             else -> JSONObject().put("error", "inconnu : $name")
