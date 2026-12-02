@@ -332,6 +332,7 @@ class MainActivity : ComponentActivity() {
                         )
                         // L'interface d'Ondelya couvre toute l'appli.
                         var showLogin by remember { mutableStateOf(false) }
+                        var loginMode by remember { mutableStateOf("ytm") }
                         var loginTick by remember { mutableStateOf(0) }
                         val webPlayer = koinViewModel<com.metrolist.android.viewmodels.PlaybackViewModel>().playerConnection
                         androidx.compose.foundation.layout.Box(
@@ -339,11 +340,15 @@ class MainActivity : ComponentActivity() {
                         ) {
                             com.metrolist.android.ui.web.OndelyaWebUi(
                                 player = webPlayer,
-                                onLogin = { showLogin = true },
+                                onLogin = { mode ->
+                                    loginMode = mode
+                                    showLogin = true
+                                },
                                 loginTick = loginTick,
                             )
                             if (showLogin) {
                                 com.metrolist.android.ui.web.OndelyaLogin(
+                                    mode = loginMode,
                                     onDone = { ok ->
                                         showLogin = false
                                         if (ok) loginTick += 1

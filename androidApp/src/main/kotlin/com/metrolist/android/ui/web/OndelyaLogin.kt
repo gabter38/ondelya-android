@@ -70,12 +70,16 @@ private fun unquote(raw: String?): String? {
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-fun OndelyaLogin(onDone: (Boolean) -> Unit) {
+fun OndelyaLogin(
+    mode: String = "ytm",
+    onDone: (Boolean) -> Unit,
+) {
     val scope = rememberCoroutineScope()
     val auth = remember { AuthManager() }
     var busy by remember { mutableStateOf(false) }
     var view by remember { mutableStateOf<WebView?>(null) }
-    var message by remember { mutableStateOf("Connecte-toi avec ton compte Google") }
+    var message by remember { mutableStateOf(if (mode == "spotify") "Connecte-toi à Spotify" else "Connecte-toi avec ton compte Google") }
+    val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
 
     BackHandler { onDone(false) }
 
@@ -137,7 +141,7 @@ fun OndelyaLogin(onDone: (Boolean) -> Unit) {
         ) {
             Text(message, color = ComposeColor(0xFFFAFAFA), modifier = Modifier.padding(start = 8.dp))
             Row {
-                TextButton(onClick = { view?.let(::finish) }, enabled = !busy) { Text("Terminé", color = ComposeColor(0xFFFAFAFA)) }
+                if (mode != "spotify") TextButton(onClick = { view?.let(::finish) }, enabled = !busy) { Text("Terminé", color = ComposeColor(0xFFFAFAFA)) }
                 TextButton(onClick = { onDone(false) }) { Text("Annuler", color = ComposeColor(0xFFFAFAFA)) }
             }
         }
@@ -157,15 +161,36 @@ fun OndelyaLogin(onDone: (Boolean) -> Unit) {
                     CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
                     webViewClient =
                         object : WebViewClient() {
+                            // Spotify : le retour de la connexion est intercepté avant d'être chargé, comme sur Windows.
+                            override fun shouldOverrideUrlLoading(
+                                web: WebView,
+                                request: android.webkit.WebResourceRequest,
+                            ): Boolean {
+                                if (mode == "spotify" && request.url.toString().startsWith(Platforms.SPOTIFY_REDIRECT)) {
+                                    val code = request.url.getQueryParameter("code")
+                                    if (code == null) {
+                                        onDone(false)
+                                    } else {
+                                        message = "Connexion en cours…"
+                                        scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                                            val ok = runCatching { Platforms.spotifyFinish(appContext, code) }.getOrDefault(false)
+                                            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { onDone(ok) }
+                                        }
+                                    }
+                                    return true
+                                }
+                                return false
+                            }
+
                             override fun onPageFinished(
                                 web: WebView,
                                 url: String?,
                             ) {
-                                if (url != null && android.net.Uri.parse(url).host == MUSIC_HOST) finish(web)
+                                if (mode != "spotify" && url != null && android.net.Uri.parse(url).host == MUSIC_HOST) finish(web)
                             }
                         }
                     view = this
-                    loadUrl(LOGIN_URL)
+                    loadUrl(if (mode == "spotify") Platforms.spotifyUrl(appContext) else LOGIN_URL)
                 }
             },
         )

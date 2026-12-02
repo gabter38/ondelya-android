@@ -72,7 +72,7 @@ private const val UI_ASSET = "file:///android_asset/ui/index.html"
 @Composable
 fun OndelyaWebUi(
     player: PlayerConnection?,
-    onLogin: () -> Unit,
+    onLogin: (String) -> Unit,
     loginTick: Int,
     modifier: Modifier = Modifier,
 ) {
@@ -181,7 +181,7 @@ private class OndelyaBridge(
     private val view: WebView,
     private val scope: CoroutineScope,
     private val player: PlayerConnection?,
-    private val onLogin: () -> Unit,
+    private val onLogin: (String) -> Unit,
 ) {
     @JavascriptInterface
     fun ready() = Unit
@@ -338,8 +338,42 @@ private class OndelyaBridge(
             "import" -> importLink(args.getString("url"))
 
             "login" -> {
-                view.post { onLogin() }
+                view.post { onLogin(args.optString("p", "ytm")) }
                 JSONObject()
+            }
+
+            "plat" -> Platforms.status(view.context.applicationContext)
+
+            "platconnect" -> {
+                val context = view.context.applicationContext
+                val platform = args.getString("p")
+                if (platform == "tidal") {
+                    val start = Platforms.tidalStart()
+                    val open = Intent(Intent.ACTION_VIEW, start.getString("url").toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    context.startActivity(open)
+                    start
+                } else {
+                    Platforms.connectForm(context, platform, args.optString("server"), args.optString("user"), args.optString("pass"))
+                    JSONObject().put("ok", true)
+                }
+            }
+
+            "platpoll" -> JSONObject().put("ok", Platforms.tidalPoll(view.context.applicationContext, args.getString("device")))
+
+            "platout" -> {
+                Platforms.disconnect(view.context.applicationContext, args.getString("p"))
+                JSONObject()
+            }
+
+            "platlist" -> JSONObject().put("items", Platforms.playlists(view.context.applicationContext, args.getString("p")))
+
+            "platopen" -> {
+                val wanted = Platforms.tracks(view.context.applicationContext, args.getString("p"), args.getString("id"))
+                if (wanted.tracks.isEmpty() && args.getString("p") == "spotify" && args.getString("id") !in listOf("liked", "top")) {
+                    importLink("https://open.spotify.com/playlist/${args.getString("id")}")
+                } else {
+                    resolveWanted(wanted.name, wanted.cover, wanted.tracks)
+                }
             }
 
             "logout" -> {
@@ -494,7 +528,15 @@ private suspend fun importLink(url: String): JSONObject {
 
         else -> return JSONObject().put("error", "Lien non reconnu : colle un lien Spotify ou Deezer")
     }
-    if (wanted.isEmpty()) return JSONObject().put("error", "Aucun titre dans ce lien")
+    return resolveWanted(name, cover, wanted)
+}
+
+private suspend fun resolveWanted(
+    name: String,
+    cover: String?,
+    wanted: List<Pair<String, String>>,
+): JSONObject {
+    if (wanted.isEmpty()) return JSONObject().put("error", "Aucun titre dans cette liste")
     val repo = GlobalYouTubeRepository.instance
     val found =
         coroutineScope {
