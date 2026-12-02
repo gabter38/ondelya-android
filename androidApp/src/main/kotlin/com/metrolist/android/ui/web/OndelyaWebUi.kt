@@ -10,6 +10,10 @@
 
 package com.metrolist.android.ui.web
 
+import com.metrolist.android.update.AppUpdateState
+import com.metrolist.android.update.AppUpdateManager
+import androidx.core.net.toUri
+import android.content.Intent
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.async
@@ -114,6 +118,25 @@ fun OndelyaWebUi(
 
     LaunchedEffect(loginTick) {
         if (loginTick > 0) web?.evaluateJavascript("window.__login&&window.__login(true)", null)
+    }
+
+    // La mise à jour : téléchargée dès qu'elle est trouvée, puis proposée à l'installation.
+    LaunchedEffect(web) {
+        val view = web ?: return@LaunchedEffect
+        var offered: String? = null
+        AppUpdateManager.state.collect { state ->
+            view.post { view.evaluateJavascript("window.__update&&window.__update(${updateJson(state)})", null) }
+            when (state) {
+                is AppUpdateState.Available -> AppUpdateManager.download(context, state.release)
+                is AppUpdateState.Downloaded ->
+                    if (!state.installing && offered != state.release.version && AppUpdateManager.canInstallPackages(context)) {
+                        offered = state.release.version
+                        AppUpdateManager.install(context, state)
+                    }
+
+                else -> Unit
+            }
+        }
     }
 
     DisposableEffect(Unit) { onDispose { web?.destroy() } }
@@ -270,6 +293,46 @@ private class OndelyaBridge(
                         duration = args.optLong("dur").takeIf { it > 0 }?.let { it / 1000 },
                     )
                 JSONObject().put("lrc", result?.lyrics.orEmpty())
+            }
+
+            "update" -> {
+                val context = view.context
+                when (args.optString("a")) {
+                    "install" -> {
+                        val state = AppUpdateManager.state.value
+                        if (state is AppUpdateState.Downloaded) {
+                            if (AppUpdateManager.canInstallPackages(context)) {
+                                AppUpdateManager.install(context, state)
+                            } else {
+                                val intent =
+                                    Intent(
+                                        android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                        "package:${context.packageName}".toUri(),
+                                    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                context.startActivity(intent)
+                            }
+                        }
+                    }
+
+                    "retry" -> {
+                        val state = AppUpdateManager.state.value
+                        val release = (state as? AppUpdateState.Error)?.release ?: (state as? AppUpdateState.Available)?.release
+                        if (release != null) AppUpdateManager.download(context, release)
+                    }
+                }
+                JSONObject()
+            }
+
+            "whatsnew" -> {
+                var release = AppUpdateManager.pendingReleaseForInstalledVersion() ?: AppUpdateManager.releaseForInstalledVersion()
+                var tries = 0
+                while (release == null && tries < 10) {
+                    delay(800)
+                    release = AppUpdateManager.releaseForInstalledVersion()
+                    tries += 1
+                }
+                AppUpdateManager.clearPendingRelease()
+                JSONObject().put("version", release?.version.orEmpty()).put("notes", release?.body.orEmpty())
             }
 
             "import" -> importLink(args.getString("url"))
@@ -455,3 +518,25 @@ private suspend fun importLink(url: String): JSONObject {
         .put("missed", wanted.size - found.count { it != null })
         .put("items", JSONArray(songs.map { it.toJson() }))
 }
+
+private fun updateJson(state: AppUpdateState): String =
+    JSONObject()
+        .apply {
+            when (state) {
+                is AppUpdateState.Available -> put("kind", "available").put("version", state.release.version).put("notes", state.release.body.orEmpty())
+                is AppUpdateState.Downloading ->
+                    put("kind", "downloading").put("version", state.release.version).put("progress", state.progress).put("notes", state.release.body.orEmpty())
+
+                is AppUpdateState.Downloaded ->
+                    put("kind", "ready").put("version", state.release.version).put("installing", state.installing).put("notes", state.release.body.orEmpty())
+
+                is AppUpdateState.Error ->
+                    if (state.release != null) {
+                        put("kind", "error").put("version", state.release.version).put("notes", state.release.body.orEmpty())
+                    } else {
+                        put("kind", "none")
+                    }
+
+                else -> put("kind", "none")
+            }
+        }.toString()

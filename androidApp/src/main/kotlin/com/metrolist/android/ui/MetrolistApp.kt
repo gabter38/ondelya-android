@@ -675,7 +675,7 @@ fun MetrolistApp(
             }
         }
 
-        MandatoryUpdate()
+        // La mise à jour et les nouveautés sont affichées par l'interface d'Ondelya.
 
         val playerConnection = playbackViewModel.playerConnection
         val playbackController = remember(playerConnection) { AndroidPlaybackController(playerConnection, coroutineScope) }
@@ -1746,15 +1746,6 @@ fun MetrolistApp(
                                                     }
                                                 }
 
-                                                installedReleaseNotes?.let { release ->
-                                                    ReleaseNotesSheet(
-                                                        release = release,
-                                                        onDismiss = {
-                                                            installedReleaseNotes = null
-                                                            AppUpdateManager.clearPendingRelease()
-                                                        },
-                                                    )
-                                                }
                                             }
                                         }
                                     }
