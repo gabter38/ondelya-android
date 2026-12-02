@@ -282,6 +282,7 @@ private class OndelyaBridge(
                         "next" -> player?.skipToNext()
                         "prev" -> player?.skipToPrevious()
                         "shuffle" -> player?.toggleShuffle()
+                        "repeat" -> player?.cycleRepeatMode()
                         "seek" -> player?.seekTo(args.optLong("ms"))
                     }
                 }

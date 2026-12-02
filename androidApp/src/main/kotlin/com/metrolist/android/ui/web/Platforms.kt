@@ -267,7 +267,35 @@ object Platforms {
                 if (synced != null) return synced to plain
             }
         }
-        return "" to plain
+        val other = netease("$clean $main", seconds)
+        return other to plain
+    }
+
+    /** NetEase, la deuxième source de paroles de Windows : on garde les trois résultats dont la durée est la plus proche. */
+    private fun netease(
+        query: String,
+        seconds: Long?,
+    ): String {
+        val headers = mapOf("Referer" to "https://music.163.com", "User-Agent" to "Mozilla/5.0")
+        val songs =
+            runCatching {
+                getJson("https://music.163.com/api/search/get?s=${enc(query)}&type=1&limit=10&offset=0", headers)
+                    .optJSONObject("result")
+                    ?.optJSONArray("songs")
+            }.getOrNull() ?: return ""
+        var list = (0 until songs.length()).mapNotNull { songs.optJSONObject(it) }
+        if (seconds != null) list = list.sortedBy { kotlin.math.abs(it.optLong("duration") / 1000 - seconds) }
+        for (song in list.take(3)) {
+            if (seconds != null && kotlin.math.abs(song.optLong("duration") / 1000 - seconds) > 8) continue
+            val lyric =
+                runCatching {
+                    getJson("https://music.163.com/api/song/lyric?id=${song.optLong("id")}&lv=1&kv=1&tv=-1", headers)
+                        .optJSONObject("lrc")
+                        ?.optString("lyric")
+                }.getOrNull().orEmpty()
+            if (Regex("""\[\d+:\d+""").containsMatchIn(lyric)) return lyric
+        }
+        return ""
     }
 
     /** Un résumé de l'artiste sur Wikipédia (français puis anglais), seulement s'il parle bien d'un musicien. */

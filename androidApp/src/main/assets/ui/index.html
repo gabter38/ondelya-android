@@ -363,8 +363,8 @@ const MOCK=(name,a)=>{const it=(k,t,s)=>({t:'song',id:'m'+k,title:t,sub:s,artist
  if(name==='lyrics')return{lrc:'[00:01.00]On était à ça de se le dire\n[00:04.00]Et je te réclame, dans une autre vie\n[00:08.00]Si tu as peur de trop\n[00:11.00]En avoir sur le cœur\n[00:14.00]Prends le dernier métro\n[00:17.00]Je serai ton chauffeur\n[00:20.00]Je deviens loup solitaire\n[00:23.00]Quand il s\'agit d\'amour'};
  return{}};
 const HAS=!!(window.Android&&Android.call);
-let dirHint='next';
-const native=(name,args)=>new Promise(res=>{if(name==='act'&&args&&(args.a==='next'||args.a==='prev'))dirHint=args.a;if(HAS){const id=++seq;waiting[id]=res;Android.call(id,name,JSON.stringify(args||{}))}else setTimeout(()=>res(MOCK(name,args||{})),120)});
+let dirHint='next',repeatAsk=false;
+const native=(name,args)=>new Promise(res=>{if(name==='act'&&args&&(args.a==='next'||args.a==='prev'))dirHint=args.a;if(name==='act'&&args&&args.a==='repeat')repeatAsk=true;if(HAS){const id=++seq;waiting[id]=res;Android.call(id,name,JSON.stringify(args||{}))}else setTimeout(()=>res(MOCK(name,args||{})),120)});
 /* ---------- état ---------- */
 let S={id:null,playing:false,pos:0,dur:0,shuffle:false,repeat:0};
 let stack=[{v:'home'}];let ctx=[];let dir='fade';
@@ -493,7 +493,7 @@ function paint(){const has=!!S.id;$('#bar').classList.toggle('off',!has);$('#bar
   $('#mt').textContent=S.title||'';$('#ma').textContent=S.artist||'';$('#ft').textContent=S.title||'';$('#fa').textContent=S.artist||'';
   const bg=S.img?`url('${S.img}')`:'';['#mini','#big','#bar .bg','#fglow'].forEach(s=>$(s).style.backgroundImage=bg);
   ['#ptog','#ftog'].forEach(s=>$(s).innerHTML=S.playing?pause:play);
-  document.querySelectorAll('[data-a=shuffle]').forEach(e=>e.classList.toggle('off-i',!S.shuffle));document.querySelectorAll('[data-a=repeat]').forEach(e=>e.classList.toggle('off-i',!S.repeat));
+  document.querySelectorAll('[data-a=shuffle]').forEach(e=>e.classList.toggle('off-i',!S.shuffle));document.querySelectorAll('[data-a=repeat]').forEach(e=>{e.classList.toggle('off-i',!S.repeat);const want=S.repeat===1?'repeat-one':'repeat';if(e.dataset.ic!==want){e.dataset.ic=want;e.innerHTML=I(want)}});
   document.querySelectorAll('.tr').forEach(e=>e.classList.toggle('on',(ctx[+e.dataset.play]||{}).id===S.id));}
 function tick(){if(S.dragging)return;const p=S.dur?Math.min(100,S.pos/S.dur*100):0;['#mline i','#fline i'].forEach(q=>$(q).style.width=p+'%');$('#fp').textContent=fmt(S.pos);$('#fd').textContent=fmt(S.dur)}
 let lastSong=null,lyr=null,aboutData=null;
@@ -502,7 +502,7 @@ function swapAnim(){const dir=dirHint;dirHint='next';const big=$('#big'),had=!!b
   big.classList.remove('inNext','inPrev');void big.offsetWidth;big.classList.add(dir==='prev'?'inPrev':'inNext')}
  const mini=$('#mini');mini.classList.remove('pop');void mini.offsetWidth;mini.classList.add('pop');const bg=$('#bar .bg');bg.classList.remove('fx');void bg.offsetWidth;bg.classList.add('fx');
  ['#ft','#fa','#mt','#ma'].forEach(q=>{const e=$(q);e.style.setProperty('--sx',(dir==='prev'?-26:26)+'px');e.classList.remove('swap');void e.offsetWidth;e.classList.add('swap')})}
-window.__state=s=>{const changed=s.id!==S.id;S={...S,...s};if(changed||!lastSong){lastSong=S.id;if(changed&&S.id){swapAnim();accentFrom(S.img);loadLyrics();loadAbout()}}paint();tick();if(lyr)lyr.at(S.pos)};
+window.__state=s=>{if(repeatAsk&&s.repeat!==S.repeat){repeatAsk=false;toast(['Répétition désactivée','Répéter ce titre','Répéter la liste'][s.repeat]||'')}const changed=s.id!==S.id;S={...S,...s};if(changed||!lastSong){lastSong=S.id;if(changed&&S.id){swapAnim();accentFrom(S.img);loadLyrics();loadAbout()}}paint();tick();if(lyr)lyr.at(S.pos)};
 /* ---------- plein écran ---------- */
 function fly(open){const from=$(open?'#mini':'#big').getBoundingClientRect(),to=$(open?'#big':'#mini').getBoundingClientRect(),f=document.createElement('div');f.className='fly';
  const set=r=>Object.assign(f.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',backgroundImage:S.img?`url('${S.img}')`:'none'});set(from);document.body.appendChild(f);const big=$('#big');big.style.opacity=0;
