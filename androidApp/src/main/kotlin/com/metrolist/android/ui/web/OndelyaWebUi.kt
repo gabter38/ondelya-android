@@ -296,6 +296,7 @@ private class OndelyaBridge(
                 var lrc = ""
                 var plain = ""
                 var problem = ""
+                var lines: JSONArray? = null
                 try {
                     val text =
                         KoinPlatform.getKoin().get<LyricsRepository>().getLyrics(
@@ -304,18 +305,39 @@ private class OndelyaBridge(
                             artist = artist,
                             duration = seconds,
                         )?.lyrics.orEmpty()
-                    if (Regex("""\[\d+:\d+""").containsMatchIn(text)) lrc = text else plain = text
+                    // Le dépôt rend du LRC, du TTML ou du JSON : on lit tout avec le même lecteur que Metrolist.
+                    val entries = com.metrolist.shared.api.lyrics.LyricsUtils.parseLyrics(text)
+                    if (entries.map { it.time }.distinct().size > 1) {
+                        lines =
+                            JSONArray(
+                                entries
+                                    .filter { it.text.isNotBlank() }
+                                    .map { JSONObject().put("t", it.time).put("text", it.text) },
+                            )
+                    } else if (Regex("""\[\d+:\d+""").containsMatchIn(text)) {
+                        lrc = text
+                    } else {
+                        val clean = com.metrolist.shared.api.lyrics.LyricsUtils.toPlainText(entries)
+                        plain =
+                            clean.ifBlank {
+                                text.takeUnless { it.trimStart().startsWith("{") || it.trimStart().startsWith("<") }.orEmpty()
+                            }
+                    }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     problem = e.message ?: e::class.simpleName.orEmpty()
                 }
-                if (lrc.isBlank()) {
+                if (lrc.isBlank() && lines == null) {
                     val (synced, simple) = Platforms.lyricsLookup(title, artist, seconds)
                     if (synced.isNotBlank()) lrc = synced
                     if (plain.isBlank()) plain = simple
                 }
-                JSONObject().put("lrc", lrc).put("plain", plain).put("error", if (lrc.isBlank() && plain.isBlank()) problem else "")
+                JSONObject()
+                    .put("lrc", lrc)
+                    .put("plain", plain)
+                    .put("lines", lines ?: JSONArray())
+                    .put("error", if (lrc.isBlank() && lines == null && plain.isBlank()) problem else "")
             }
 
             "about" -> {

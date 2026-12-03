@@ -352,8 +352,8 @@ function parseLRC(txt){const out=[];(txt||'').split('\n').forEach(l=>{const m=[.
 async function loadLyrics(){lyr=null;const sh=$('#sheet');sh.style.transform='';sh.innerHTML='<p style="opacity:.5">Recherche des paroles…</p>';const id=S.id;let r;
  try{r=await native('lyrics',{id:S.id,title:S.title,artist:S.artist,dur:S.dur})}catch(e){r={error:String(e)}}
  if(id!==S.id)return;
- if(r.error&&!r.lrc&&!r.plain){sh.innerHTML=`<p style="opacity:.5">Paroles indisponibles<br><small>${esc(r.error)}</small></p>`;renderInfo();return}
- const lines=parseLRC(r.lrc||'');
+ if(r.error&&!r.lrc&&!r.plain&&!(r.lines&&r.lines.length)){sh.innerHTML=`<p style="opacity:.5">Paroles indisponibles<br><small>${esc(r.error)}</small></p>`;renderInfo();return}
+ const lines=(r.lines&&r.lines.length)?r.lines.filter(l=>l.text&&l.text.trim()).map(l=>({t:l.t,text:l.text})):parseLRC(r.lrc||'');
  if(lines.length){lyr=new Lyrics(lines);lyr.at(S.pos)}
  else if(r.plain){sh.innerHTML=r.plain.split('\n').map(l=>`<p style="font-size:20px;opacity:.88">${esc(l)||'&nbsp;'}</p>`).join('')}
  else sh.innerHTML='<p style="opacity:.5">Pas de paroles pour ce titre</p>';
