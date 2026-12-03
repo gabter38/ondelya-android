@@ -252,6 +252,7 @@ async function render(){
     el.innerHTML=`<h1 class="rise">Paramètres</h1><div class="row rise" ${rise(0)} style="margin-bottom:14px"><div class="cv" style="border-radius:50%;width:56px;height:56px" ${img(a.img)}></div><div class="t"><b>${esc(a.signedIn?(a.name||'Compte YouTube Music'):'Non connecté')}</b><span>${esc(a.email||'')}</span></div></div>`
      +srow('accounts','Comptes et plateformes','YouTube Music, Spotify, Tidal, Subsonic, Jellyfin','circle-user-round')
      +srow('upd','Rechercher une mise à jour','Version installée : '+esc(ab.version||''),'refresh-cw')
+     +srow('discord','Discord','Affiche ce que tu écoutes sur ton profil, sous le nom Ondelya','link')
      +srow('about','À propos','Licence GPL-3.0 · github.com/gabter38/ondelya-android','info')
      +(a.signedIn?srow('out','Se déconnecter de YouTube Music','Efface la session sur ce téléphone','log-out'):'')}
   else if(cur.v==='plat'){const r=await native('platlist',{p:cur.p});
@@ -510,6 +511,20 @@ function closeQueue(){$('#qscrim').classList.remove('on');$('#qsheet').classList
   setTimeout(async()=>{if(x.to!==x.from)await native('qmove',{from:qBase+x.from,to:qBase+x.to});qDragging=false;setTimeout(qLoad,200)},300)};
  box.addEventListener('pointerup',end);box.addEventListener('pointercancel',end)})();
 
+
+/* Discord : présence « Ondelya » */
+let dcPoll=0;
+async function discordSheet(){const d=await native('discord');
+ psheet(`<h2 style="margin:0 0 8px">Discord</h2><div style="color:#919191;line-height:1.5;margin-bottom:14px">`+(d.connected?`Connecté en tant que <b style="color:#fafafa">${esc(d.user||'ton compte')}</b>.`:`Montre ce que tu écoutes sur ton profil Discord, avec le nom Ondelya, la pochette, et les boutons « Écouter sur Ondelya » et « Télécharger la dernière version ».`)+`</div>`
+ +(d.connected?`<div class="pk b" data-dc="toggle"><div class="t"><b>Afficher sur Discord</b><span>${d.on?'Activé':'Désactivé'}</span></div></div><div class="pk b" data-dc="out"><div class="t"><b>Se déconnecter de Discord</b></div></div>`
+  :`<div class="play b" data-dc="login" style="justify-content:center">Se connecter à Discord</div>`))}
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-dc]');if(!t)return;const k=t.dataset.dc;
+ if(k==='login'){const r=await native('discordlogin');if(r.error){toast(r.error);return}pclose();toast('Termine la connexion dans Discord, puis reviens ici');
+  const me=++dcPoll;const t0=Date.now();
+  while(dcPoll===me&&Date.now()-t0<120000){await new Promise(f=>setTimeout(f,2500));const d=await native('discord');if(d.connected){await native('discordtoggle',{on:true});toast('Discord connecté : '+(d.user||''));return}}
+  return}
+ if(k==='toggle'){const d=await native('discord');await native('discordtoggle',{on:!d.on});discordSheet();return}
+ if(k==='out'){await native('discordout');pclose();toast('Discord déconnecté')}});
 /* gestes des nouveaux boutons */
 document.addEventListener('click',async e=>{const t=e.target.closest('[data-like],[data-queue],[data-sleep],[data-share],[data-sel],[data-pk],[data-pa],[data-qx],[data-qj],[data-slp],#pk-go,#pa-go,#pa-del,#qclose,#qscrim');if(!t)return;
  const d=t.dataset;
@@ -544,6 +559,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-pp],[data-
  if(t.dataset.set){const k=t.dataset.set;
   if(k==='accounts'){go('account');return}
   if(k==='about'){toast('Ondelya · licence GPL-3.0');return}
+  if(k==='discord'){discordSheet();return}
   if(k==='out'){native('logout').then(()=>{toast('Déconnecté');avatar();render()});return}
   if(k==='upd'){toast('Recherche en cours…');native('update',{a:'check'}).then(r=>{if(r&&r.kind==='available'||r&&r.kind==='downloading'||r&&r.kind==='ready')toast('Mise à jour '+(r.version||'')+' trouvée');else toast('Ondelya est à jour')});return}
   return}

@@ -788,9 +788,9 @@
     <!-- Translators: Label for state in the Discord integration. -->
     <string name="discord_state">State</string>
     <!-- Translators: Label for button1 text default; retained for translation compatibility but not currently referenced by app code. -->
-    <string name="discord_button1_text_default">Listen on YouTube Music</string>
+    <string name="discord_button1_text_default">Écouter sur Ondelya</string>
     <!-- Translators: Label for button2 text default; retained for translation compatibility but not currently referenced by app code. -->
-    <string name="discord_button2_text_default">Visit Ondelya</string>
+    <string name="discord_button2_text_default">Télécharger la dernière version</string>
     <!-- Translators: Progress or status message for authorizing in the Discord integration. -->
     <string name="discord_status_authorizing">Authorizing…</string>
     <!-- Translators: Label for not initialized in the Discord integration. -->

@@ -20,6 +20,7 @@ import kotlinx.coroutines.async
 import java.net.URL
 import java.net.HttpURLConnection
 import com.metrolist.shared.auth.AuthManager
+import com.metrolist.shared.discord.openDiscordUrl
 import com.metrolist.android.BuildConfig
 import android.annotation.SuppressLint
 import android.app.Activity
@@ -365,6 +366,36 @@ private class OndelyaBridge(
                         }
                 }
                 JSONObject().put("min", minutes)
+            }
+
+            "discord" -> {
+                val token = com.metrolist.shared.discord.DiscordTokenStore.retrieve()
+                val shared = com.metrolist.shared.settings.Settings.shared
+                val user = com.metrolist.shared.discord.DiscordRpcManager.currentUser.value
+                JSONObject()
+                    .put("on", shared.enableDiscordIntegration)
+                    .put("connected", !token.isNullOrBlank())
+                    .put("user", (user?.name?.ifBlank { user.username } ?: shared.discordName.ifBlank { shared.discordUsername }))
+            }
+
+            "discordlogin" -> {
+                val session = com.metrolist.shared.discord.DiscordRpcManager.auth.createSession()
+                com.metrolist.android.ui.screens.settings.DiscordLoginFlow.start(session)
+                val context = view.context
+                view.post { runCatching { context.openDiscordUrl(session.authorizeUrl) } }
+                JSONObject().put("ok", true)
+            }
+
+            "discordtoggle" -> {
+                com.metrolist.shared.settings.Settings.shared.enableDiscordIntegration = args.optBoolean("on")
+                com.metrolist.shared.discord.DiscordRpcManager.notifySettingsChanged()
+                JSONObject().put("ok", true)
+            }
+
+            "discordout" -> {
+                com.metrolist.shared.discord.DiscordRpcManager.logout()
+                com.metrolist.shared.settings.Settings.shared.enableDiscordIntegration = false
+                JSONObject().put("ok", true)
             }
 
             "lyrics" -> {

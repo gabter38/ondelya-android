@@ -141,7 +141,7 @@ object DiscordActivityBuilder {
                     unknownAlbum,
                 )
             } else {
-                activityName?.takeIf { it.isNotEmpty() } ?: songTitle
+                activityName?.takeIf { it.isNotEmpty() } ?: DiscordDefaults.APP_NAME
             }
 
         return DiscordActivity(
@@ -153,8 +153,8 @@ object DiscordActivityBuilder {
             endTimestamp = endTimestamp,
             largeImage = song.thumbnail,
             largeText = albumName,
-            smallImage = artistThumbnail,
-            smallText = artistName,
+            smallImage = DiscordDefaults.LOGO_URL,
+            smallText = DiscordDefaults.APP_NAME,
             button1Label = renderedBtn1Label,
             button1Url = renderedBtn1Url,
             button2Label = renderedBtn2Label,
