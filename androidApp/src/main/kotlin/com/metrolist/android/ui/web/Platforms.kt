@@ -93,7 +93,7 @@ object Platforms {
     fun status(context: Context): JSONObject {
         val p = prefs(context)
         val out = JSONObject()
-        for (id in listOf("spotify", "tidal", "subsonic", "jellyfin")) {
+        for (id in listOf("spotify", "tidal", "deezer", "subsonic", "jellyfin")) {
             out.put(id, JSONObject().put("on", p.contains("$id.token")).put("who", p.getString("$id.who", "") ?: ""))
         }
         return out
@@ -378,6 +378,82 @@ object Platforms {
         return true
     }
 
+    // ---------- Deezer : le cookie arl du compte, puis la passerelle du lecteur web ----------
+
+    private const val DZ_GATEWAY = "https://www.deezer.com/ajax/gw-light.php"
+    private const val DZ_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
+
+    private class Dz(
+        val sid: String,
+        val check: String,
+        val user: String,
+        val name: String,
+        val until: Long,
+    )
+
+    private val dzCache = java.util.concurrent.ConcurrentHashMap<String, Dz>()
+
+    private fun dzGateway(
+        method: String,
+        token: String,
+        cookies: String,
+        body: String?,
+    ): JSONObject {
+        val url = "$DZ_GATEWAY?method=${enc(method)}&input=3&api_version=1.0&api_token=${enc(token)}&cid=${System.nanoTime() % 1_000_000_000L}"
+        val headers = mapOf("Cookie" to cookies, "User-Agent" to DZ_AGENT, "Content-Type" to "text/plain;charset=UTF-8")
+        val (code, text) = if (body == null) http(url, headers = headers) else http(url, "POST", headers, body)
+        if (code >= 400) error("Deezer a répondu $code")
+        val json = JSONObject(text)
+        val problem = json.opt("error")
+        if ((problem is JSONObject && problem.length() > 0) || (problem is JSONArray && problem.length() > 0)) error("Deezer a refusé : $problem")
+        return json.optJSONObject("results") ?: JSONObject()
+    }
+
+    private fun dz(
+        arl: String,
+        fresh: Boolean = false,
+    ): Dz {
+        val cached = dzCache[arl]
+        if (!fresh && cached != null && cached.until > System.currentTimeMillis()) return cached
+        val sid = dzGateway("deezer.ping", "", "arl=$arl", null).optString("SESSION")
+        val data = dzGateway("deezer.getUserData", "", "arl=$arl; sid=$sid", "{}")
+        val user = data.optJSONObject("USER")
+        val id = user?.opt("USER_ID")?.toString().orEmpty()
+        if (id.isBlank() || id == "0") error("Session Deezer invalide : reconnecte-toi")
+        val made = Dz(sid, data.optString("checkForm"), id, user?.optString("BLOG_NAME").orEmpty(), System.currentTimeMillis() + 20 * 60_000L)
+        dzCache[arl] = made
+        return made
+    }
+
+    private fun dzCall(
+        context: Context,
+        method: String,
+        body: JSONObject,
+    ): JSONObject {
+        val arl = prefs(context).getString("deezer.token", "") ?: ""
+        fun once(session: Dz) = dzGateway(method, session.check, "arl=$arl; sid=${session.sid}", body.toString())
+        return try {
+            once(dz(arl))
+        } catch (e: Exception) {
+            once(dz(arl, fresh = true))
+        }
+    }
+
+    /** Enregistre la session Deezer reprise dans la fenêtre de connexion (cookie arl). */
+    fun deezerConnect(
+        context: Context,
+        arl: String,
+    ): Boolean {
+        val me = dz(arl, fresh = true)
+        prefs(context)
+            .edit()
+            .putString("deezer.token", arl)
+            .putString("deezer.user", me.user)
+            .putString("deezer.who", me.name.ifBlank { "Compte Deezer" })
+            .apply()
+        return true
+    }
+
     // ---------- Subsonic (Navidrome, Airsonic, Gonic…) ----------
 
     private fun subsonicUrl(
@@ -530,6 +606,24 @@ object Platforms {
                 }
             }
 
+            "deezer" -> {
+                add("liked", "Titres favoris", -1)
+                val me = dz(p.getString("deezer.token", "") ?: "")
+                val result = dzCall(context, "deezer.pageProfile", JSONObject().put("user_id", me.user).put("tab", "playlists").put("nb", 100))
+                val list = result.optJSONObject("TAB")?.optJSONObject("playlists")?.optJSONArray("data") ?: JSONArray()
+                for (k in 0 until list.length()) {
+                    val x = list.optJSONObject(k) ?: continue
+                    val md5 = x.optString("PLAYLIST_PICTURE")
+                    val kind = x.optString("PICTURE_TYPE").ifBlank { "playlist" }
+                    add(
+                        x.opt("PLAYLIST_ID")?.toString().orEmpty(),
+                        x.optString("TITLE"),
+                        x.optInt("NB_SONG", -1),
+                        if (md5.isNotBlank()) "https://cdn-images.dzcdn.net/images/$kind/$md5/300x300-000000-80-0-0.jpg" else null,
+                    )
+                }
+            }
+
             "jellyfin" -> {
                 add("liked", "Titres favoris", -1)
                 val uid = p.getString("jellyfin.user", "")
@@ -611,6 +705,35 @@ object Platforms {
                 for (k in 0 until minOf(songs.length(), CAP)) {
                     val x = songs.getJSONObject(k)
                     list += x.optString("title") to x.optString("artist")
+                }
+            }
+
+            "deezer" -> {
+                val songs: JSONArray?
+                if (id == "liked") {
+                    name = "Titres favoris"
+                    val me = dz(p.getString("deezer.token", "") ?: "")
+                    songs = dzCall(context, "favorite_song.getList", JSONObject().put("user_id", me.user).put("start", 0).put("nb", CAP)).optJSONArray("data")
+                } else {
+                    val result =
+                        dzCall(
+                            context,
+                            "deezer.pagePlaylist",
+                            JSONObject()
+                                .put("playlist_id", id)
+                                .put("start", 0)
+                                .put("nb", CAP)
+                                .put("lang", "en")
+                                .put("tab", 0)
+                                .put("tags", true)
+                                .put("header", true),
+                        )
+                    name = result.optJSONObject("DATA")?.optString("TITLE").orEmpty()
+                    songs = result.optJSONObject("SONGS")?.optJSONArray("data")
+                }
+                for (k in 0 until (songs?.length() ?: 0)) {
+                    val x = songs?.optJSONObject(k) ?: continue
+                    list += x.optString("SNG_TITLE") to x.optString("ART_NAME")
                 }
             }
 

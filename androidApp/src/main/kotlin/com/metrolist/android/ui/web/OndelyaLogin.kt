@@ -78,12 +78,36 @@ fun OndelyaLogin(
     val auth = remember { AuthManager() }
     var busy by remember { mutableStateOf(false) }
     var view by remember { mutableStateOf<WebView?>(null) }
-    var message by remember { mutableStateOf(if (mode == "spotify") "Connecte-toi à Spotify" else "Connecte-toi avec ton compte Google") }
+    var message by remember { mutableStateOf(if (mode == "spotify") "Connecte-toi à Spotify" else if (mode == "deezer") "Connecte-toi à Deezer" else "Connecte-toi avec ton compte Google") }
     val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
 
     BackHandler { onDone(false) }
 
     // Cherche la session jusqu'à ce que la page ait publié sa configuration, puis l'enregistre.
+    // Deezer : le cookie arl apparaît dès que la connexion est faite.
+    fun finishDeezer(manual: Boolean) {
+        if (busy) return
+        val cookie = CookieManager.getInstance().getCookie("https://www.deezer.com").orEmpty()
+        val arl = cookie.split(";").map { it.trim() }.firstOrNull { it.startsWith("arl=") }?.removePrefix("arl=").orEmpty()
+        if (arl.length < 32) {
+            if (manual) message = "Connecte-toi d'abord à Deezer"
+            return
+        }
+        busy = true
+        message = "Connexion en cours…"
+        scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            val ok = runCatching { Platforms.deezerConnect(appContext, arl) }.getOrDefault(false)
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                if (ok) {
+                    onDone(true)
+                } else {
+                    busy = false
+                    message = "Deezer n'a pas accepté la connexion, réessaie"
+                }
+            }
+        }
+    }
+
     fun finish(web: WebView) {
         if (busy) return
         busy = true
@@ -141,7 +165,7 @@ fun OndelyaLogin(
         ) {
             Text(message, color = ComposeColor(0xFFFAFAFA), modifier = Modifier.padding(start = 8.dp))
             Row {
-                if (mode != "spotify") TextButton(onClick = { view?.let(::finish) }, enabled = !busy) { Text("Terminé", color = ComposeColor(0xFFFAFAFA)) }
+                if (mode != "spotify") TextButton(onClick = { if (mode == "deezer") finishDeezer(true) else view?.let(::finish) }, enabled = !busy) { Text("Terminé", color = ComposeColor(0xFFFAFAFA)) }
                 TextButton(onClick = { onDone(false) }) { Text("Annuler", color = ComposeColor(0xFFFAFAFA)) }
             }
         }
@@ -186,11 +210,15 @@ fun OndelyaLogin(
                                 web: WebView,
                                 url: String?,
                             ) {
-                                if (mode != "spotify" && url != null && android.net.Uri.parse(url).host == MUSIC_HOST) finish(web)
+                                if (mode == "deezer") {
+                                    if (url != null && android.net.Uri.parse(url).host?.endsWith("deezer.com") == true) finishDeezer(false)
+                                } else if (mode != "spotify" && url != null && android.net.Uri.parse(url).host == MUSIC_HOST) {
+                                    finish(web)
+                                }
                             }
                         }
                     view = this
-                    loadUrl(if (mode == "spotify") Platforms.spotifyUrl(appContext) else LOGIN_URL)
+                    loadUrl(if (mode == "spotify") Platforms.spotifyUrl(appContext) else if (mode == "deezer") "https://www.deezer.com/login" else LOGIN_URL)
                 }
             },
         )

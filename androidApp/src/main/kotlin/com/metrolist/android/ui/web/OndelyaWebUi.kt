@@ -697,6 +697,9 @@ private suspend fun importLink(url: String): JSONObject {
     val wanted = mutableListOf<Pair<String, String>>()
     var name = ""
     var cover: String? = null
+    if (DEEZER_LINK.containsMatchIn(url)) {
+        return JSONObject().put("error", "Connecte ton compte Deezer dans Paramètres > Comptes : plus besoin de coller un lien")
+    }
     val spotify = SPOTIFY_LINK.find(url)
     val deezer = DEEZER_LINK.find(url)
     when {

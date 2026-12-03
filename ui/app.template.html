@@ -280,8 +280,8 @@ async function render(){
     el.innerHTML=`<h1 class="rise">Comptes</h1>`
      +(a.signedIn?`<div class="row rise" ${rise(0)} style="margin-bottom:12px"><div class="cv" style="border-radius:50%;width:52px;height:52px" ${img(a.img)}></div><div class="t"><b>${esc(a.name||'Compte YouTube Music')}</b><span>${esc(a.email||'')}</span></div></div>`:'')
      +plat('music','YouTube Music',a.signedIn?'Connecté':'Se connecter',a.signedIn,a.signedIn?'logout':'login')
-     +[['spotify','Spotify'],['tidal','Tidal'],['subsonic','Subsonic'],['jellyfin','Jellyfin']].map(x=>prow(x[0],x[1],P[x[0]]&&P[x[0]].on?('Connecté · '+esc(P[x[0]].who)):'Se connecter',P[x[0]]&&P[x[0]].on)).join('')
-     +prow('deezer','Deezer','Colle un lien Deezer dans la recherche',false,true)+prow('apple','Apple Music','Bientôt disponible',false,true)+prow('plex','Plex','Bientôt disponible',false,true)
+     +[['spotify','Spotify'],['tidal','Tidal'],['deezer','Deezer'],['subsonic','Subsonic'],['jellyfin','Jellyfin']].map(x=>prow(x[0],x[1],P[x[0]]&&P[x[0]].on?('Connecté · '+esc(P[x[0]].who)):'Se connecter',P[x[0]]&&P[x[0]].on)).join('')
+     +prow('apple','Apple Music','Bientôt disponible',false,true)+prow('plex','Plex','Bientôt disponible',false,true)
      +`<div class="label" style="margin-top:26px">À propos</div><div style="color:#919191;line-height:1.6">Ondelya ${esc(ab.version||'')}<br>Licence GPL-3.0 · code source sur github.com/gabter38/ondelya-android</div>`}
   else if(cur.v==='library'){const r=await native('library');lists.library=r.items||[];const saved=plLib();lists.saved=saved;
     el.innerHTML=`<h1 class="rise">Playlists</h1>`+((lists.library.length||saved.length)?`<div class="grid">${saved.map((x,k)=>cardHTML(plCard(x),k,'saved')).join('')}${lists.library.map((x,k)=>cardHTML(x,k+saved.length,'library')).join('')}</div>`:'<div class="empty">Aucune playlist.<br>Connecte-toi à YouTube Music dans <b>Compte</b>, ou colle un lien Spotify ou Deezer dans la recherche.</div>')
@@ -294,13 +294,13 @@ async function render(){
 const go=(v,p={})=>{dir='push';stack.push({v,...p});render()};
 const platCache={};
 async function platInto(el){const P=await native('plat');
- for(const id of ['spotify','tidal','subsonic','jellyfin']){if(!P[id]||!P[id].on)continue;
+ for(const id of ['spotify','tidal','deezer','subsonic','jellyfin']){if(!P[id]||!P[id].on)continue;
   let r=platCache[id];if(!r){r=await native('platlist',{p:id});if(!r.error)platCache[id]=r}
   if(!el.isConnected)continue;
   if(r.error){el.insertAdjacentHTML('beforeend',`<div class="icard" style="margin-top:18px"><div class="ih">${PN[id]}</div><div class="pad" style="color:#b3a79e;line-height:1.5">Impossible de lire tes playlists : ${esc(r.error)}<br><small>Reconnecte-toi depuis Paramètres > Comptes si ça persiste.</small></div></div>`);continue}
   if(!(r.items||[]).length)continue;
   el.insertAdjacentHTML('beforeend',`<div class="label" style="margin-top:22px;display:flex;align-items:center;gap:8px"><span style="display:inline-flex">${LOGO[id]}</span>${PN[id]}</div><div class="grid">${r.items.map((x,k)=>`<div class="card b tap rise" ${rise(k)} data-pp="${id}:${esc(x.id)}"><div class="cv" ${img(x.img)}></div><b>${esc(x.name)}</b><span>${PN[id]}${x.count>=0?' · '+x.count+' titres':''}</span></div>`).join('')}</div>`)}}
-const PN={spotify:'Spotify',tidal:'Tidal',subsonic:'Subsonic',jellyfin:'Jellyfin'};
+const PN={spotify:'Spotify',tidal:'Tidal',deezer:'Deezer',subsonic:'Subsonic',jellyfin:'Jellyfin'};
 const LOGO={
  ytm:'<svg viewBox="0 0 24 24" width="28" height="28"><circle cx="12" cy="12" r="11" fill="#ff0033"/><circle cx="12" cy="12" r="6.2" fill="none" stroke="#fff" stroke-width="1.4"/><path d="M10.3 8.9v6.2l5.2-3.1z" fill="#fff"/></svg>',
  spotify:'<svg viewBox="0 0 24 24" width="28" height="28"><circle cx="12" cy="12" r="11" fill="#1ed760"/><g fill="none" stroke="#000" stroke-linecap="round"><path d="M5.8 9c4.1-1.2 8.7-.8 12.4 1.3" stroke-width="1.9"/><path d="M6.6 12.5c3.4-.9 6.9-.6 9.9 1.1" stroke-width="1.6"/><path d="M7.4 15.6c2.6-.6 5-.4 7.2.9" stroke-width="1.4"/></g></svg>',
@@ -319,6 +319,10 @@ function afterConnect(name){toast(name+' connecté · récupération des playlis
 async function platTap(id){const P=await native('plat');delete platCache[id];
  if(P[id]&&P[id].on){go('plat',{p:id});return}
  if(id==='spotify'){toast('Termine la connexion dans le navigateur, puis reviens ici');native('login',{p:'spotify'}).then(r=>{if(r.ok)afterConnect('Spotify');else toast(r.error||'Connexion Spotify annulée')});return}
+ if(id==='deezer'){toast('Connecte-toi à Deezer, puis touche Terminé si besoin');native('login',{p:'deezer'});
+  const me=++platTick;const t0=Date.now();
+  while(platTick===me&&Date.now()-t0<240000){await new Promise(f=>setTimeout(f,2500));const q=await native('plat');if(q.deezer&&q.deezer.on){afterConnect('Deezer');return}}
+  return}
  if(id==='tidal'){const r=await native('platconnect',{p:'tidal'});if(r.error){toast(r.error);return}
   psheet(`<h2 style="margin:0 0 8px">Connexion à Tidal</h2><div style="color:#919191;line-height:1.6">La page Tidal s'est ouverte. Entre ce code si on te le demande :</div><div style="font-size:30px;font-weight:700;letter-spacing:4px;margin:14px 0">${esc(r.code)}</div><div style="color:#919191">Puis reviens ici, la connexion se termine toute seule.</div>`);
   const me=++platTick;const t0=Date.now();
