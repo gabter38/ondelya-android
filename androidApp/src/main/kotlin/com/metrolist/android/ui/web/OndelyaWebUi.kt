@@ -340,7 +340,7 @@ private class OndelyaBridge(
                     .put("error", if (lrc.isBlank() && lines == null && plain.isBlank()) problem else "")
             }
 
-            "about" -> {
+            "songinfo" -> {
                 val artistId = args.optString("artistId").ifBlank { null }
                 val albumId = args.optString("albumId").ifBlank { null }
                 val name = args.optString("artist").substringBefore(",").trim()
@@ -500,6 +500,14 @@ private class OndelyaBridge(
             }
 
             "about" -> JSONObject().put("version", BuildConfig.VERSION_NAME)
+
+            "recents" -> {
+                if (!AuthManager().isLoggedIn) {
+                    JSONObject().put("items", JSONArray()).put("error", "Connecte-toi à YouTube Music pour voir ton historique")
+                } else {
+                    JSONObject().put("items", JSONArray(repo.getHistory().map { it.song.toJson() }))
+                }
+            }
 
             "browse" ->
                 JSONObject().put(

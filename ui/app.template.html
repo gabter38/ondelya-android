@@ -227,11 +227,11 @@ async function render(){
     el.innerHTML=`<div class="head"><div class="cv" ${img(r.img||(r.items[0]||{}).img)}></div><div><small>Import</small><h2>${esc(r.title)}</h2><small>${r.items.length} titres retrouvés${r.missed?` · ${r.missed} introuvables`:''}</small></div></div>
     <div class="actions"><div class="play b" data-playall="0">${I('play-filled')}Lire</div><div class="sq b" data-playall="1">${I('shuffle')}</div><div class="play b" id="savepl" style="background:#171717;color:#fafafa;border:1px solid #262626">${I('plus')}Enregistrer</div></div>`+r.items.map((x,k)=>`<div class="tr b rise" ${rise(k)} data-play="${k}"><span class="n">${k+1}</span><div class="cv" ${img(x.img)}></div><div class="t"><b>${esc(x.title)}</b><span>${esc(x.sub)}</span></div></div>`).join('')}
   else if(['recents','titles','albums','artists'].includes(cur.v)){
-    const ids={recents:'FEmusic_history',titles:'FEmusic_liked_videos',albums:'FEmusic_liked_albums',artists:'FEmusic_library_corpus_track_artists'};
+    const ids={recents:'FEmusic_history',titles:'FEmusic_liked_videos',albums:'FEmusic_liked_albums',artists:'FEmusic_library_corpus_artists'};
     const names={recents:'Récents',titles:'Titres',albums:'Albums',artists:'Artistes'};
-    const r=await native('browse',{id:ids[cur.v]});lists[cur.v]=r.items||[];
+    const r=await (cur.v==='recents'?native('recents'):native('browse',{id:ids[cur.v]}));lists[cur.v]=r.items||[];
     const grid=cur.v==='albums'||cur.v==='artists';
-    el.innerHTML=`<h1 class="rise">${names[cur.v]}</h1>`+(lists[cur.v].length?(grid?`<div class="grid">${lists[cur.v].map((x,k)=>cardHTML(x,k,cur.v)).join('')}</div>`:lists[cur.v].map((x,k)=>rowHTML(x,k,cur.v)).join('')):'<div class="empty">Rien ici pour le moment.<br>Connecte-toi à YouTube Music dans <b>Compte</b>.</div>')}
+    el.innerHTML=`<h1 class="rise">${names[cur.v]}</h1>`+(lists[cur.v].length?(grid?`<div class="grid">${lists[cur.v].map((x,k)=>cardHTML(x,k,cur.v)).join('')}</div>`:lists[cur.v].map((x,k)=>rowHTML(x,k,cur.v)).join('')):`<div class="empty">${r.error?esc(r.error):'Rien ici pour le moment.'}<br>Connecte-toi à YouTube Music dans <b>Paramètres &gt; Comptes</b>.</div>`)}
   else if(cur.v==='artist'){const r=await native('artist',{id:cur.id});lists.artist=[];let h=`<h1 class="rise">${esc(cur.title||'')}</h1>`;
     (r.sections||[]).forEach(sec=>{const base=lists.artist.length;lists.artist.push(...sec.items);
       if(sec.items.every(x=>x.t==='song'))h+=`<div class="label">${esc(sec.title)}</div><div class="box">${sec.items.map((x,k)=>rowHTML(x,base+k,'artist')).join('')}</div>`;
@@ -359,7 +359,7 @@ async function loadLyrics(){lyr=null;const sh=$('#sheet');sh.style.transform='';
  else sh.innerHTML='<p style="opacity:.5">Pas de paroles pour ce titre</p>';
  renderInfo()}
 async function loadAbout(){const id=S.id;aboutData=null;renderInfo();
- const r=await native('about',{artistId:S.artistId,albumId:S.albumId,artist:S.artist,artistImg:S.artistImg});if(id!==S.id)return;aboutData=r;
+ const r=await native('songinfo',{artistId:S.artistId,albumId:S.albumId,artist:S.artist,artistImg:S.artistImg});if(id!==S.id)return;aboutData=r;
  lists.atop=r.top||[];lists.aalb=r.albums||[];lists.atrk=(r.album&&r.album.items)||[];renderInfo()}
 function renderInfo(){const d=aboutData,el=$('#info');if(!el)return;let h='';
  const lp=lyr&&lyr.lines?lyr.lines.slice(0,4).map(l=>l.text).filter(Boolean):[];
