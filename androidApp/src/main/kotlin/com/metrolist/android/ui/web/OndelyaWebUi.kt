@@ -187,6 +187,9 @@ private class OndelyaBridge(
     private val player: PlayerConnection?,
     private val onLogin: (String) -> Unit,
 ) {
+    private val userAdded = java.util.Collections.synchronizedSet(mutableSetOf<String>())
+    private var sleepJob: kotlinx.coroutines.Job? = null
+
     @JavascriptInterface
     fun ready() = Unit
 
@@ -270,7 +273,7 @@ private class OndelyaBridge(
                 val start = args.optInt("index", 0).coerceIn(0, (songs.size - 1).coerceAtLeast(0))
                 val shuffle = if (args.optBoolean("shuffle", false)) true else null
                 view.post {
-                    player?.playQueue(songs, start, args.optString("title").ifBlank { null }, finite = false, shuffleModeEnabled = shuffle)
+                    player?.playQueue(songs, start, args.optString("title").ifBlank { null }, finite = songs.size > 1, shuffleModeEnabled = shuffle)
                 }
                 JSONObject()
             }
@@ -287,6 +290,81 @@ private class OndelyaBridge(
                     }
                 }
                 JSONObject()
+            }
+
+            "queue" -> {
+                val state = player?.queueState?.value
+                val entries = state?.entries.orEmpty()
+                val current = state?.currentIndex ?: -1
+                userAdded.retainAll(entries.drop(current + 1).map { it.song.id }.toSet())
+                JSONObject()
+                    .put("current", current)
+                    .put(
+                        "items",
+                        JSONArray(
+                            entries.mapIndexed { index, entry ->
+                                entry.song.toJson().put("key", entry.key).put("added", index > current && entry.song.id in userAdded)
+                            },
+                        ),
+                    )
+            }
+
+            "qmove" -> {
+                val from = args.getInt("from")
+                val to = args.getInt("to")
+                view.post { player?.moveQueueItem(from, to) }
+                JSONObject()
+            }
+
+            "qremove" -> {
+                val key = args.getLong("key")
+                view.post { player?.removeQueueEntry(key) }
+                JSONObject()
+            }
+
+            "qjump" -> {
+                val index = args.getInt("index")
+                view.post { player?.skipToQueueItem(index) }
+                JSONObject()
+            }
+
+            "qadd" -> {
+                val list = args.getJSONArray("songs")
+                val songs = (0 until list.length()).map { songFrom(list.getJSONObject(it)) }
+                val state = player?.queueState?.value
+                val upcoming = state?.entries.orEmpty().drop((state?.currentIndex ?: -1) + 1).map { it.song.id }
+                userAdded.retainAll(upcoming.toSet())
+                val room = QUEUE_LIMIT - userAdded.size
+                if (room <= 0) {
+                    JSONObject().put("error", "File d'attente pleine : $QUEUE_LIMIT titres ajoutés au maximum")
+                } else {
+                    val take = songs.take(room)
+                    val next = args.optBoolean("next")
+                    view.post { player?.addToQueue(take, next) }
+                    take.forEach { userAdded.add(it.id) }
+                    JSONObject().put("added", take.size).put("skipped", songs.size - take.size)
+                }
+            }
+
+            "share" -> {
+                val context = view.context.applicationContext
+                val text = "${args.optString("title")} – ${args.optString("artist")}\nhttps://music.youtube.com/watch?v=${args.optString("id")}"
+                val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+                context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                JSONObject()
+            }
+
+            "sleep" -> {
+                sleepJob?.cancel()
+                val minutes = args.optInt("min")
+                if (minutes > 0) {
+                    sleepJob =
+                        scope.launch {
+                            delay(minutes * 60_000L)
+                            view.post { if (player?.isPlaying?.value == true) player.togglePlayPause() }
+                        }
+                }
+                JSONObject().put("min", minutes)
             }
 
             "lyrics" -> {
@@ -688,6 +766,18 @@ private suspend fun findSong(
     }
     return null
 }
+
+private const val QUEUE_LIMIT = 10
+
+private fun songFrom(o: JSONObject) =
+    SongItem(
+        id = o.getString("id"),
+        title = o.optString("title"),
+        thumbnail = o.optString("img").ifBlank { null },
+        artists = listOf(ArtistTiny(null, o.optString("artist"))),
+        album = null,
+        duration = if (o.has("dur") && o.optLong("dur") > 0) o.optLong("dur") else null,
+    )
 
 private fun updateJson(state: AppUpdateState): String =
     JSONObject()
