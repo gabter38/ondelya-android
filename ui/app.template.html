@@ -231,7 +231,9 @@ const TOPS=['Top général','Top Pop','Top Livres audio','Top Rap/Hip Hop','Top 
 const isLink=t=>/^https?:\/\//i.test(t.trim());
 async function render(){
   const cur=stack[stack.length-1];const old=$('.view');const el=document.createElement('div');el.className='view '+dir;el.innerHTML=skeleton();
-  $('#pane').appendChild(el);if(old){old.style.transition='opacity 160ms';old.style.opacity='0';setTimeout(()=>old.remove(),170)}
+  /* Bloque les appuis pendant l'animation : un double appui ne doit pas atteindre un titre ou une playlist de la nouvelle vue. */
+  el.style.pointerEvents='none';setTimeout(()=>{el.style.pointerEvents=''},420);
+  $('#pane').appendChild(el);if(old){old.style.pointerEvents='none';old.style.transition='opacity 160ms';old.style.opacity='0';setTimeout(()=>old.remove(),170)}
   $('#back').classList.toggle('dim',stack.length<2);
   const act=cur.v==='playlist'||cur.v==='artist'?(stack[stack.length-2]||{}).v||'home':cur.v;
   document.querySelectorAll('.nv').forEach(e=>e.classList.toggle('on',e.dataset.go===cur.v));
