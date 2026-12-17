@@ -592,7 +592,7 @@ async function render(){
      +srow('about','À propos','Licence GPL-3.0 · github.com/sdqnqsldhjoqsndjbqsijdbnqsjhdb/dandelya-android','info')
      +(a.signedIn?srow('out','Se déconnecter de YouTube Music','Efface la session sur ce téléphone','log-out'):'')}
   else if(cur.v==='plat'){const r=await native('platlist',{p:cur.p});
-    el.innerHTML=`<h1 class="rise">${PN[cur.p]}</h1>`+(r.error?`<div class="empty">${esc(r.error)}<br><small>Reconnecte-toi depuis la page Comptes</small></div>`:(r.items||[]).map((x,k)=>`<div class="row b tap rise" ${rise(k)} data-pl="${esc(x.id)}"><div class="cv" ${img(x.img)}></div><div class="t"><b>${esc(x.name)}</b><span>${x.count>=0?x.count+' titres':'Importer'}</span></div></div>`).join(''))+`<div class="row b tap" id="platout" style="margin-top:18px;border:1px solid #262626;padding:12px"><div class="t"><b>Se déconnecter de ${PN[cur.p]}</b></div></div>`}
+    el.innerHTML=`<h1 class="rise">${PN[cur.p]}</h1>`+(r.error?`<div class="empty">${esc(r.error)}${/Reconnecte/.test(r.error)?'<br><small>Reconnecte-toi depuis la page Comptes</small>':''}</div>`:(r.items||[]).map((x,k)=>`<div class="row b tap rise" ${rise(k)} data-pl="${esc(x.id)}"><div class="cv" ${img(x.img)}></div><div class="t"><b>${esc(x.name)}</b><span>${x.count>=0?x.count+' titres':'Importer'}</span></div></div>`).join(''))+`<div class="row b tap" id="platout" style="margin-top:18px;border:1px solid #262626;padding:12px"><div class="t"><b>Se déconnecter de ${PN[cur.p]}</b></div></div>`}
   else if(cur.v==='import'){el.innerHTML=`<div class="empty"><span class="spin">${I('loader-circle')}</span><br><br>Import en cours…<br><small>On retrouve chaque titre sur YouTube Music</small></div>`;
     const r=await (cur.p?native('platopen',{p:cur.p,id:cur.pid}):native('import',{url:cur.url}));if(r.error||!(r.items||[]).length){el.innerHTML=`<div class="empty">Import impossible.<br><small>${esc(r.error||'Aucun titre retrouvé')}</small></div>`;return}
     cur.result=r;ctx=r.items;lists.imp=r.items;
@@ -634,9 +634,9 @@ const go=(v,p={})=>{dir='push';stack.push({v,...p});render()};
 const platCache={};
 async function platInto(el){const P=await native('plat');
  for(const id of ['spotify','tidal','deezer','subsonic','jellyfin']){if(!P[id]||!P[id].on)continue;
-  let r=platCache[id];if(!r){r=await native('platlist',{p:id});if(!r.error)platCache[id]=r}
+  let r=platCache[id];if(!r||(r.error&&Date.now()-(r.at||0)>60000)){r=await native('platlist',{p:id});r.at=Date.now();platCache[id]=r}
   if(!el.isConnected)continue;
-  if(r.error){el.insertAdjacentHTML('beforeend',`<div class="icard" style="margin-top:18px"><div class="ih">${PN[id]}</div><div class="pad" style="color:#b3a79e;line-height:1.5">Impossible de lire tes playlists : ${esc(r.error)}<br><small>Reconnecte-toi depuis Paramètres > Comptes si ça persiste.</small></div></div>`);continue}
+  if(r.error){el.insertAdjacentHTML('beforeend',`<div class="icard" style="margin-top:18px"><div class="ih">${PN[id]}</div><div class="pad" style="color:#b3a79e;line-height:1.5">Impossible de lire tes playlists : ${esc(r.error)}${/Reconnecte/.test(r.error)?'<br><small>Reconnecte-toi depuis Paramètres > Comptes si ça persiste.</small>':''}</div><div style="padding:0 16px 14px"><div class="play b" data-plretry="${id}" style="justify-content:center">Réessayer</div></div></div>`);continue}
   if(!(r.items||[]).length)continue;
   el.insertAdjacentHTML('beforeend',`<div class="label" style="margin-top:22px;display:flex;align-items:center;gap:8px"><span style="display:inline-flex">${LOGO[id]}</span>${PN[id]}</div><div class="grid">${r.items.map((x,k)=>`<div class="card b tap rise" ${rise(k)} data-pp="${id}:${esc(x.id)}"><div class="cv" ${img(x.img)}></div><b>${esc(x.name)}</b><span>${PN[id]}${x.count>=0?' · '+x.count+' titres':''}</span></div>`).join('')}</div>`)}}
 const PN={spotify:'Spotify',tidal:'Tidal',deezer:'Deezer',subsonic:'Subsonic',jellyfin:'Jellyfin'};
@@ -898,7 +898,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-like
 });
 /* ---------- événements ---------- */
 document.addEventListener('pointerdown',e=>{const t=e.target.closest('.tap');if(!t)return;const r=t.getBoundingClientRect();t.style.setProperty('--x',(e.clientX-r.left)+'px');t.style.setProperty('--y',(e.clientY-r.top)+'px');t.classList.remove('go');void t.offsetWidth;t.classList.add('go')},{passive:true});
-document.addEventListener('click',e=>{const t=e.target.closest('[data-pp],[data-aplay],[data-art],[data-bio],[data-set],#pclose,[data-plat],[data-pl],#platout,#pf-go,#savepl,#login,#logout,[data-go],[data-open],[data-play],[data-playall],[data-a],[data-q],[data-tab],#menu,#back,#acct,#scrim,#open,#mini,#closef,#fdl,[data-dlact],[data-dlrm]');if(!t)return;
+document.addEventListener('click',e=>{const t=e.target.closest('[data-pp],[data-aplay],[data-art],[data-bio],[data-set],#pclose,[data-plat],[data-pl],#platout,#pf-go,#savepl,#login,#logout,[data-go],[data-open],[data-play],[data-playall],[data-a],[data-q],[data-tab],#menu,#back,#acct,#scrim,#open,#mini,#closef,#fdl,[data-dlact],[data-dlrm],[data-plretry]');if(!t)return;
  if(t.id==='menu'){$('#drawer').classList.add('on');$('#scrim').classList.add('on');return}
  if(t.id==='scrim'){shut();return}
  if(t.id==='back'){window.__back();return}
@@ -927,6 +927,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-pp],[data-
  if(t.id==='fdl'){if(!S.id)return;native('download',{songs:[{t:'song',id:S.id,title:S.title,artist:S.artist,img:S.img,dur:S.dur}]}).then(r=>{if(!r||r.error)toast((r&&r.error)||"Le téléchargement n'a pas pu démarrer",5000);else if(r.queued>0)toast('Titre en téléchargement');else if(r.pending>0)toast('Déjà en téléchargement');else toast('Déjà téléchargé')});return}
  if(t.dataset.dlrm){const id=t.dataset.dlrm;native('dlremove',{id}).then(()=>{toast('Téléchargement supprimé');if(stack[stack.length-1].v==='downloads')render()});return}
  if(t.dataset.dlact){native('dlact',{a:t.dataset.dlact}).then(()=>{if(stack[stack.length-1].v==='downloads')render()});return}
+ if(t.dataset.plretry){delete platCache[t.dataset.plretry];render();return}
  if(t.dataset.tab){tab(t.dataset.tab);return}
  if(t.dataset.go){nav(t.dataset.go);return}
  if(t.dataset.q){dir='push';stack.push({v:'search',q:t.dataset.q});$('#qin').value=t.dataset.q;render();return}

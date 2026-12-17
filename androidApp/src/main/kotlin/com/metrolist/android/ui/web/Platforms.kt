@@ -40,6 +40,8 @@ object Platforms {
     private const val TIDAL_SECRET = "1Nn9AfDAjxrgJFJbKNWLeAyKGVGmINuXPPLHVXAvxAg="
     private const val TIDAL_SCOPE = "r_usr w_usr w_sub"
     private const val CAP = 150
+    private const val PLAYLIST_CACHE_MS = 10 * 60_000L
+    private const val TRACKS_CACHE_MS = 30 * 60_000L
 
     private fun prefs(context: Context) = context.getSharedPreferences("dandelya_platforms", Context.MODE_PRIVATE)
 
@@ -84,6 +86,32 @@ object Platforms {
             error("HTTP $code" + if (message.isNotBlank()) " · $message" else "")
         }
         return JSONObject(text)
+    }
+
+    /** Dernière réponse gardée pour cette clé, si elle date de moins de [maxAgeMs]. */
+    private fun cacheRead(
+        context: Context,
+        key: String,
+        maxAgeMs: Long,
+    ): String? {
+        val p = prefs(context)
+        val at = p.getLong("cache.$key.at", 0L)
+        if (at == 0L || System.currentTimeMillis() - at > maxAgeMs) return null
+        return p.getString("cache.$key.data", null)
+    }
+
+    /** Dernière réponse gardée pour cette clé, même ancienne : sert quand la plateforme limite les demandes. */
+    private fun cacheReadAny(
+        context: Context,
+        key: String,
+    ): String? = prefs(context).getString("cache.$key.data", null)
+
+    private fun cacheWrite(
+        context: Context,
+        key: String,
+        data: String,
+    ) {
+        prefs(context).edit().putString("cache.$key.data", data).putLong("cache.$key.at", System.currentTimeMillis()).apply()
     }
 
     private fun sha256(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes)
@@ -150,7 +178,7 @@ object Platforms {
     ) {
         val p = prefs(context)
         val editor = p.edit()
-        p.all.keys.filter { it.startsWith("$platform.") }.forEach { editor.remove(it) }
+        p.all.keys.filter { it.startsWith("$platform.") || (it.startsWith("cache.") && it.contains(".$platform.")) }.forEach { editor.remove(it) }
         editor.apply()
     }
 
@@ -319,6 +347,39 @@ object Platforms {
         return p.getString("spotify.token", "") ?: ""
     }
 
+    /** Requête Spotify : attend le délai demandé après une limite de débit (429), puis réessaie une fois. */
+    private fun spotifyJson(
+        context: Context,
+        url: String,
+    ): JSONObject {
+        var tried = 0
+        while (true) {
+            val connection = URL(url).openConnection() as HttpURLConnection
+            connection.connectTimeout = 15_000
+            connection.readTimeout = 25_000
+            connection.setRequestProperty("User-Agent", "Dandelya")
+            connection.setRequestProperty("Authorization", "Bearer ${spotifyToken(context)}")
+            val code = connection.responseCode
+            val stream = if (code >= 400) connection.errorStream else connection.inputStream
+            val text = stream?.bufferedReader()?.use { it.readText() } ?: ""
+            if (code == 429) {
+                val wait = connection.getHeaderField("Retry-After")?.trim()?.toLongOrNull() ?: 2L
+                if (tried == 0) {
+                    tried = 1
+                    Thread.sleep(wait.coerceIn(1L, 10L) * 1000L)
+                    continue
+                }
+                error("Spotify limite temporairement les demandes. Réessaie dans quelques minutes.")
+            }
+            if (code == 401 || code == 403) error("Reconnecte-toi à Spotify depuis Paramètres > Comptes")
+            if (code >= 400) {
+                val message = runCatching { JSONObject(text).optJSONObject("error")?.optString("message") }.getOrNull().orEmpty()
+                error("HTTP $code" + if (message.isNotBlank()) " · $message" else "")
+            }
+            return JSONObject(text)
+        }
+    }
+
     private fun spotifyPages(
         context: Context,
         first: String,
@@ -327,12 +388,63 @@ object Platforms {
         val out = mutableListOf<JSONObject>()
         var next: String? = first
         while (next != null && out.size < limit) {
-            val page = getJson(next, bearer(spotifyToken(context)))
+            val page = spotifyJson(context, next)
             val items = page.optJSONArray("items") ?: break
             for (k in 0 until items.length()) items.optJSONObject(k)?.let { out += it }
             next = page.optString("next").takeIf { it.isNotBlank() && it != "null" }
         }
         return out
+    }
+
+    private fun wantedToJson(wanted: Wanted): JSONObject =
+        JSONObject()
+            .put("name", wanted.name)
+            .put("cover", wanted.cover.orEmpty())
+            .put(
+                "tracks",
+                JSONArray().also { arr ->
+                    wanted.tracks.forEach { arr.put(JSONArray().put(it.first).put(it.second)) }
+                },
+            )
+
+    private fun wantedFromCache(text: String): Wanted {
+        val json = JSONObject(text)
+        val arr = json.optJSONArray("tracks") ?: JSONArray()
+        val tracks =
+            (0 until arr.length()).mapNotNull { k ->
+                arr.optJSONArray(k)?.let { it.optString(0) to it.optString(1) }
+            }
+        return Wanted(json.optString("name").ifBlank { "Playlist" }, json.optString("cover").ifBlank { null }, tracks)
+    }
+
+    private fun spotifyWanted(
+        context: Context,
+        id: String,
+    ): Wanted {
+        var name = ""
+        var cover: String? = null
+        val list = mutableListOf<Pair<String, String>>()
+        when (id) {
+            "liked" -> {
+                name = "Titres likés"
+                list += spotifyTracks(spotifyPages(context, "https://api.spotify.com/v1/me/tracks?limit=50", CAP))
+            }
+
+            "top" -> {
+                name = "Tes titres les plus écoutés"
+                val page = spotifyJson(context, "https://api.spotify.com/v1/me/top/tracks?limit=50&time_range=medium_term")
+                val items = page.optJSONArray("items") ?: JSONArray()
+                list += spotifyTracks((0 until items.length()).mapNotNull { items.optJSONObject(it) })
+            }
+
+            else -> {
+                val about = runCatching { spotifyJson(context, "https://api.spotify.com/v1/playlists/$id?fields=name,images") }.getOrNull()
+                name = about?.optString("name").orEmpty()
+                cover = about?.optJSONArray("images")?.optJSONObject(0)?.optString("url")
+                list += spotifyTracks(spotifyPages(context, "https://api.spotify.com/v1/playlists/$id/tracks?limit=100", CAP))
+            }
+        }
+        return Wanted(name.ifBlank { "Playlist" }, cover, list.filter { it.first.isNotBlank() })
     }
 
     private fun spotifyTracks(items: List<JSONObject>): List<Pair<String, String>> =
@@ -691,13 +803,28 @@ object Platforms {
             "spotify" -> {
                 add("liked", "Titres likés", -1)
                 add("top", "Tes titres les plus écoutés", -1)
-                spotifyPages(context, "https://api.spotify.com/v1/me/playlists?limit=50", 300).forEach {
-                    add(
-                        it.optString("id"),
-                        it.optString("name"),
-                        it.optJSONObject("tracks")?.optInt("total", -1) ?: -1,
-                        it.optJSONArray("images")?.optJSONObject(0)?.optString("url"),
-                    )
+                val key = "playlists.spotify.${p.getString("spotify.who", "")}"
+                cacheRead(context, key, PLAYLIST_CACHE_MS)?.let { cached ->
+                    val list = JSONArray(cached)
+                    for (k in 0 until list.length()) out.put(list.get(k))
+                    return out
+                }
+                try {
+                    spotifyPages(context, "https://api.spotify.com/v1/me/playlists?limit=50", 300).forEach {
+                        add(
+                            it.optString("id"),
+                            it.optString("name"),
+                            it.optJSONObject("tracks")?.optInt("total", -1) ?: -1,
+                            it.optJSONArray("images")?.optJSONObject(0)?.optString("url"),
+                        )
+                    }
+                    val fresh = JSONArray()
+                    for (k in 2 until out.length()) fresh.put(out.get(k))
+                    cacheWrite(context, key, fresh.toString())
+                } catch (e: Exception) {
+                    val cached = cacheReadAny(context, key) ?: throw e
+                    val list = JSONArray(cached)
+                    for (k in 0 until list.length()) out.put(list.get(k))
                 }
             }
 
@@ -773,29 +900,19 @@ object Platforms {
         val list = mutableListOf<Pair<String, String>>()
         var name = ""
         var cover: String? = null
+        if (platform == "spotify") {
+            val key = "tracks.spotify.${p.getString("spotify.who", "")}.$id"
+            cacheRead(context, key, TRACKS_CACHE_MS)?.let { return wantedFromCache(it) }
+            return try {
+                val wanted = spotifyWanted(context, id)
+                cacheWrite(context, key, wantedToJson(wanted).toString())
+                wanted
+            } catch (e: Exception) {
+                cacheReadAny(context, key)?.let { return wantedFromCache(it) }
+                throw e
+            }
+        }
         when (platform) {
-            "spotify" ->
-                when (id) {
-                    "liked" -> {
-                        name = "Titres likés"
-                        list += spotifyTracks(spotifyPages(context, "https://api.spotify.com/v1/me/tracks?limit=50", CAP))
-                    }
-
-                    "top" -> {
-                        name = "Tes titres les plus écoutés"
-                        val page = getJson("https://api.spotify.com/v1/me/top/tracks?limit=50&time_range=medium_term", bearer(spotifyToken(context)))
-                        val items = page.optJSONArray("items") ?: JSONArray()
-                        list += spotifyTracks((0 until items.length()).mapNotNull { items.optJSONObject(it) })
-                    }
-
-                    else -> {
-                        val about = runCatching { getJson("https://api.spotify.com/v1/playlists/$id?fields=name,images", bearer(spotifyToken(context))) }.getOrNull()
-                        name = about?.optString("name").orEmpty()
-                        cover = about?.optJSONArray("images")?.optJSONObject(0)?.optString("url")
-                        list += spotifyTracks(spotifyPages(context, "https://api.spotify.com/v1/playlists/$id/tracks?limit=100", CAP))
-                    }
-                }
-
             "tidal" -> {
                 val country = p.getString("tidal.country", "US")
                 val auth = bearer(p.getString("tidal.token", "") ?: "")
