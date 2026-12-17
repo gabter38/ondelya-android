@@ -684,7 +684,7 @@ fun MobileApp(
     val discordSession = account.pendingSession
     LaunchedEffect(discordSession) {
         if (discordSession != null) {
-            delay(120_000L.milliseconds)
+            delay(600_000L.milliseconds)
             account.expire(discordSession)
         }
     }

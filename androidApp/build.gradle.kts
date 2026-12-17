@@ -255,7 +255,7 @@ android {
         applicationId = "app.dandelya.music"
         minSdk = 24
         targetSdk = 37
-        versionCode = 34
+        versionCode = 35
         versionName = appVersion
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

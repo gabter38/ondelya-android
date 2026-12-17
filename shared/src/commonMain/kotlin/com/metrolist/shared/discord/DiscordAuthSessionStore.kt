@@ -16,7 +16,8 @@ class DiscordAuthSessionStore(
     private val now: () -> Long = { Clock.System.now().toEpochMilliseconds() },
 ) {
     fun save(session: DiscordAuthSession) {
-        settings.discordPendingAuthSession = Json.encodeToString(PendingDiscordAuth(session, now() + 120_000L))
+        // A first Discord sign-in (password, verification code) can take more than two minutes.
+        settings.discordPendingAuthSession = Json.encodeToString(PendingDiscordAuth(session, now() + 600_000L))
     }
 
     fun pending(): DiscordAuthSession? {

@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.net.toUri
+import com.metrolist.shared.discord.DiscordAuthException
 import com.metrolist.shared.discord.DiscordAuthSession
 import com.metrolist.shared.discord.DiscordAuthSessionStore
 import com.metrolist.shared.discord.DiscordRpcManager
@@ -37,7 +38,11 @@ object DiscordLoginFlow {
     fun handleCallback(intent: Intent): Boolean {
         val data = intent.data ?: return false
         if (data.scheme != "metrolist-auth" || data.host != "discord") return false
-        val session = sessions.pending() ?: return true
+        val session = sessions.pending()
+        if (session == null) {
+            DiscordRpcManager.setError("discord_error_timeout")
+            return true
+        }
         val redirect = session.redirectUri.toUri()
         if (data.scheme != redirect.scheme || data.authority != redirect.authority || data.path != redirect.path) return true
         if (data.getQueryParameter("state") != session.state) return true
@@ -64,8 +69,10 @@ object DiscordLoginFlow {
                 DiscordRpcManager.storeAndConnect(result.accessToken, result.refreshToken, result.expiresInSec)
             } catch (error: CancellationException) {
                 throw error
-            } catch (_: Exception) {
-                DiscordRpcManager.setError("discord_error_token_exchange_failed")
+            } catch (_: DiscordAuthException.InvalidGrant) {
+                DiscordRpcManager.setError("discord_error_token_exchange_failed", "invalid_grant")
+            } catch (error: Exception) {
+                DiscordRpcManager.setError("discord_error_token_exchange_failed", error.message)
             } finally {
                 exchanging = false
             }

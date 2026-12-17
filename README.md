@@ -39,6 +39,18 @@ il compile, signe et publie `Dandelya.apk` avec ses notes (ou remplace ceux de l
 existante pour la même version). Le workflow peut aussi être lancé à la main depuis l'onglet
 **Actions** ou par un push sur la branche `publication`.
 
+## Application Discord
+
+La connexion et la présence Discord utilisent l'application Discord de Dandelya
+(identifiant `1583099995660357664`). Dans le portail développeur Discord, pour cette
+application :
+
+- **OAuth2 > Redirects** : ajouter `metrolist-auth://discord/callback`.
+- **Discord Social SDK > Getting Started** : remplir le formulaire et valider. Sans cela,
+  Discord refuse l'autorisation `sdk.social_layer_presence`.
+- Copier le **Client Secret** dans le secret GitHub `DISCORD_CLIENT_SECRET`, puis relancer
+  le workflow **Publication** (si le secret est réinitialisé, il faut refaire une version).
+
 ## Origine et licence
 
 Dandelya pour Android est une version modifiée de

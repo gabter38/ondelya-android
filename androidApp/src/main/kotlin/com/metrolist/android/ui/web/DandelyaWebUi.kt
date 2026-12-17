@@ -20,8 +20,14 @@ import kotlinx.coroutines.async
 import java.net.URL
 import java.net.HttpURLConnection
 import com.metrolist.shared.auth.AuthManager
+import com.metrolist.shared.discord.DiscordErrorInfo
+import com.metrolist.shared.discord.DiscordRpcManager
+import com.metrolist.shared.discord.DiscordTokenStore
 import com.metrolist.shared.discord.openDiscordUrl
+import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.state.GlobalYouTube
 import com.metrolist.android.BuildConfig
+import com.metrolist.android.ui.screens.settings.DiscordLoginFlow
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.graphics.Color
@@ -61,6 +67,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import org.koin.mp.KoinPlatform
@@ -369,35 +376,45 @@ private class DandelyaBridge(
             }
 
             "discord" -> {
-                val token = com.metrolist.shared.discord.DiscordTokenStore.retrieve()
-                val shared = com.metrolist.shared.settings.Settings.shared
-                val user = com.metrolist.shared.discord.DiscordRpcManager.currentUser.value
+                val token = DiscordTokenStore.retrieve()
+                val shared = Settings.shared
+                val user = DiscordRpcManager.currentUser.value
                 JSONObject()
                     .put("on", shared.enableDiscordIntegration)
                     .put("connected", !token.isNullOrBlank())
                     .put("user", (user?.name?.ifBlank { user.username } ?: shared.discordName.ifBlank { shared.discordUsername }))
+                    .put("error", discordErrorMessage(DiscordRpcManager.lastError.value))
             }
 
             "discordlogin" -> {
                 // Discord is only set up once presence is on, and signing in comes before that.
-                com.metrolist.shared.discord.DiscordTokenStore.init(view.context.applicationContext)
-                com.metrolist.shared.discord.DiscordRpcManager.init(com.metrolist.shared.state.GlobalYouTube.client)
-                val session = com.metrolist.shared.discord.DiscordRpcManager.auth.createSession()
-                com.metrolist.android.ui.screens.settings.DiscordLoginFlow.start(session)
-                val context = view.context
-                view.post { runCatching { context.openDiscordUrl(session.authorizeUrl) } }
-                JSONObject().put("ok", true)
+                DiscordTokenStore.init(view.context.applicationContext)
+                DiscordRpcManager.init(GlobalYouTube.client)
+                DiscordRpcManager.clearLastError()
+                val session = DiscordRpcManager.auth.createSession()
+                DiscordLoginFlow.start(session)
+                val opened =
+                    withContext(Dispatchers.Main) {
+                        runCatching { view.context.openDiscordUrl(session.authorizeUrl) }
+                    }
+                if (opened.isFailure) {
+                    DiscordLoginFlow.clear()
+                    DiscordRpcManager.setError("discord_error_no_browser")
+                    JSONObject().put("error", "Impossible d'ouvrir le navigateur pour Discord")
+                } else {
+                    JSONObject().put("ok", true)
+                }
             }
 
             "discordtoggle" -> {
-                com.metrolist.shared.settings.Settings.shared.enableDiscordIntegration = args.optBoolean("on")
-                com.metrolist.shared.discord.DiscordRpcManager.notifySettingsChanged()
+                Settings.shared.enableDiscordIntegration = args.optBoolean("on")
+                DiscordRpcManager.notifySettingsChanged()
                 JSONObject().put("ok", true)
             }
 
             "discordout" -> {
-                com.metrolist.shared.discord.DiscordRpcManager.logout()
-                com.metrolist.shared.settings.Settings.shared.enableDiscordIntegration = false
+                DiscordRpcManager.logout()
+                Settings.shared.enableDiscordIntegration = false
                 JSONObject().put("ok", true)
             }
 
@@ -820,6 +837,33 @@ private fun songFrom(o: JSONObject) =
         album = null,
         duration = if (o.has("dur") && o.optLong("dur") > 0) o.optLong("dur") else null,
     )
+
+private fun discordErrorMessage(error: DiscordErrorInfo?): String =
+    when {
+        error == null -> ""
+        error.type == "discord_error_denied" -> "Autorisation refusée dans Discord"
+        error.type == "discord_error_timeout" -> "Discord n'a pas confirmé la connexion à temps, réessaie"
+        error.type == "discord_error_no_browser" -> "Aucun navigateur trouvé pour ouvrir Discord"
+        error.type == "discord_error_invalid_scope" ->
+            "Discord refuse l'autorisation : active Discord Social SDK dans le portail développeur Discord"
+        error.type == "discord_error_token_exchange_failed" ->
+            when {
+                error.message.contains("invalid_client", ignoreCase = true) ->
+                    "Discord refuse le client secret : vérifie DISCORD_CLIENT_SECRET dans les secrets GitHub, relance Publication puis installe la nouvelle version"
+                error.message.contains("invalid_grant", ignoreCase = true) || error.message.contains("grant", ignoreCase = true) ->
+                    "Le code de connexion Discord a expiré ou a déjà servi, réessaie"
+                error.message.contains("invalid_scope", ignoreCase = true) ->
+                    "Discord refuse l'autorisation : active Discord Social SDK dans le portail développeur Discord"
+                error.message.contains("redirect", ignoreCase = true) ->
+                    "Discord refuse l'adresse de retour : ajoute metrolist-auth://discord/callback dans OAuth2 > Redirects"
+                error.message.contains("resolve host", ignoreCase = true) ||
+                    error.message.contains("timeout", ignoreCase = true) ||
+                    error.message.contains("failed to connect", ignoreCase = true) ->
+                    "Impossible de joindre Discord : vérifie la connexion Internet"
+                else -> "Discord a refusé la connexion, réessaie"
+            }
+        else -> "Discord : ${error.type}"
+    }
 
 private fun updateJson(state: AppUpdateState): String =
     JSONObject()

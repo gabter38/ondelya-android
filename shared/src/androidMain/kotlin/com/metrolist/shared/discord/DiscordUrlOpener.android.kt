@@ -9,31 +9,30 @@ import androidx.browser.customtabs.CustomTabsIntent
 import androidx.core.net.toUri
 
 fun Context.openDiscordUrl(url: String) {
+    // OAuth uses the browser: Android hands the metrolist-auth://discord/callback redirect back to
+    // Dandelya, without depending on the Discord app's internal link handling.
     if (url.startsWith("https://discord.com/oauth2/authorize")) {
-        val actionUri = url.replace("https://discord.com", "discord://action").toUri()
+        openInBrowser(url)
+        return
+    }
+    val discordUri = buildDiscordSchemeUri(url)
+    if (discordUri != null) {
         try {
-            startActivity(Intent(Intent.ACTION_VIEW, actionUri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            startActivity(Intent(Intent.ACTION_VIEW, discordUri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             return
         } catch (_: ActivityNotFoundException) {
         }
-    } else {
-        val discordUri = buildDiscordSchemeUri(url)
-        if (discordUri != null) {
-            try {
-                startActivity(Intent(Intent.ACTION_VIEW, discordUri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                return
-            } catch (_: ActivityNotFoundException) {
-            }
-        }
     }
+    openInBrowser(url)
+}
 
+private fun Context.openInBrowser(url: String) {
     val customTabsPackage = CustomTabsClient.getPackageName(this, null)
     if (customTabsPackage != null) {
         val customTabsIntent = CustomTabsIntent.Builder().build()
         customTabsIntent.launchUrl(this, url.toUri())
         return
     }
-
     startActivity(Intent(Intent.ACTION_VIEW, url.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }
 

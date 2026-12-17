@@ -50,7 +50,7 @@ fun IntegrationsScreen(
 
     LaunchedEffect(discordLoginInProgress) {
         if (discordLoginInProgress) {
-            delay(120_000L)
+            delay(600_000L)
             if (DiscordLoginFlow.isActive && !DiscordLoginFlow.exchanging) {
                 DiscordLoginFlow.clear()
                 DiscordRpcManager.setError("discord_error_timeout")

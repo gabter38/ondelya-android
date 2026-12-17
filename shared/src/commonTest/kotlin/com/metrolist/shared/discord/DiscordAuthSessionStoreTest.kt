@@ -22,7 +22,9 @@ class DiscordAuthSessionStoreTest {
         assertEquals(session, restored.pending())
         assertFalse(settings.exportBackupSettings().entries.any { it.key == "discordPendingAuthSession" })
         assertTrue("discordPendingAuthSession" in secureSettingsKeys)
-        now += 120_000L
+        now += 599_999L
+        assertEquals(session, restored.pending())
+        now += 1L
         assertNull(restored.pending())
         assertEquals("", restoredSettings.discordPendingAuthSession)
     }

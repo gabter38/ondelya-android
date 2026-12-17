@@ -539,7 +539,7 @@ const native=(name,args)=>new Promise(res=>{if(name==='act'&&args&&(args.a==='ne
 /* ---------- état ---------- */
 let S={id:null,playing:false,pos:0,dur:0,shuffle:false,repeat:0};
 let stack=[{v:'home'}];let ctx=[];let dir='fade';
-const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2400)};
+const toast=(m,ms)=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),ms||2400)};
 const store={get:k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}},set:(k,v)=>localStorage.setItem(k,JSON.stringify(v))};
 /* ---------- vues ---------- */
 const rowHTML=(x,k,list)=>`<div class="row b tap rise" ${rise(k)} data-open="${list}:${k}"><div class="cv" ${img(x.img)}></div><div class="t"><b>${esc(x.title)}</b><span>${esc((x.t==='song'?'Titre · ':x.t==='playlist'?'Playlist · ':x.t==='album'?'Album · ':x.t==='artist'?'Artiste':'')+(x.t==='artist'?'':(x.sub||'')))}</span></div></div>`;
@@ -843,10 +843,10 @@ async function discordSheet(){const d=await native('discord');
  +(d.connected?`<div class="pk b" data-dc="toggle"><div class="t"><b>Afficher sur Discord</b><span>${d.on?'Activé':'Désactivé'}</span></div></div><div class="pk b" data-dc="out"><div class="t"><b>Se déconnecter de Discord</b></div></div>`
   :`<div class="play b" data-dc="login" style="justify-content:center">Se connecter à Discord</div>`))}
 document.addEventListener('click',async e=>{const t=e.target.closest('[data-dc]');if(!t)return;const k=t.dataset.dc;
- if(k==='login'){const r=await native('discordlogin');if(r.error){toast(r.error);return}pclose();toast('Termine la connexion dans Discord, puis reviens ici');
+ if(k==='login'){const r=await native('discordlogin');if(r.error){toast(r.error,6000);return}pclose();toast('Termine la connexion dans le navigateur, puis reviens ici');
   const me=++dcPoll;const t0=Date.now();
-  while(dcPoll===me&&Date.now()-t0<120000){await new Promise(f=>setTimeout(f,2500));const d=await native('discord');if(d.connected){await native('discordtoggle',{on:true});toast('Discord connecté : '+(d.user||''));return}}
-  return}
+  while(dcPoll===me&&Date.now()-t0<600000){await new Promise(f=>setTimeout(f,2500));const d=await native('discord');if(d.connected){await native('discordtoggle',{on:true});toast('Discord connecté : '+(d.user||''));return}if(d.error){toast(d.error,8000);return}}
+  if(dcPoll===me)toast('Connexion à Discord expirée : réessaie',6000);return}
  if(k==='toggle'){const d=await native('discord');await native('discordtoggle',{on:!d.on});discordSheet();return}
  if(k==='out'){await native('discordout');pclose();toast('Discord déconnecté')}});
 /* gestes des nouveaux boutons */
