@@ -1,0 +1,45 @@
+name: Publication rapide
+
+on:
+  push:
+    paths: ['.github/workflows/publication-rapide.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Télécharger l'APK compilé
+        run: |
+          gh run download 50004687915 --name apk-2.13.4 --dir apk
+          find apk -name '*.apk'
+      - name: Publication
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^appVersion=//p' gradle.properties)
+          apk=$(find apk -name '*.apk' | grep -i universal | head -1 || true)
+          test -n "$apk" || apk=$(find apk -name '*.apk' | head -1)
+          cp "$apk" Dandelya.apk
+          sha256sum Dandelya.apk > SHA256SUMS
+          publish() {
+            if ! out=$("$@" 2>&1); then
+              echo "$out"
+              echo "::error::Échec de la publication : $out"
+              return 1
+            fi
+            echo "$out"
+          }
+          if gh release view "v$version" >/dev/null 2>&1; then
+            publish gh release upload "v$version" Dandelya.apk SHA256SUMS --clobber
+            publish gh release edit "v$version" --title "Dandelya $version" --notes-file "notes/$version.md" --latest
+          else
+            publish gh release create "v$version" Dandelya.apk SHA256SUMS --title "Dandelya $version" --notes-file "notes/$version.md" --target "$GITHUB_SHA" --latest
+          fi

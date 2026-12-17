@@ -67,13 +67,22 @@ jobs:
           if-no-files-found: error
       - name: Publication
         run: |
-          apk=$(find androidApp/build/outputs/apk -name '*.apk' | grep -i universal | head -1)
+          set -euo pipefail
+          apk=$(find androidApp/build/outputs/apk -name '*.apk' | grep -i universal | head -1 || true)
           test -n "$apk" || apk=$(find androidApp/build/outputs/apk -name '*.apk' | head -1)
           cp "$apk" Dandelya.apk
           sha256sum Dandelya.apk > SHA256SUMS
+          publish() {
+            if ! out=$("$@" 2>&1); then
+              echo "$out"
+              echo "::error::Échec de la publication : $out"
+              return 1
+            fi
+            echo "$out"
+          }
           if gh release view "v$VERSION" >/dev/null 2>&1; then
-            gh release upload "v$VERSION" Dandelya.apk SHA256SUMS --clobber
-            gh release edit "v$VERSION" --title "Dandelya $VERSION" --notes-file "notes/$VERSION.md" --latest
+            publish gh release upload "v$VERSION" Dandelya.apk SHA256SUMS --clobber
+            publish gh release edit "v$VERSION" --title "Dandelya $VERSION" --notes-file "notes/$VERSION.md" --latest
           else
-            gh release create "v$VERSION" Dandelya.apk SHA256SUMS --title "Dandelya $VERSION" --notes-file "notes/$VERSION.md" --target "$GITHUB_SHA" --latest
+            publish gh release create "v$VERSION" Dandelya.apk SHA256SUMS --title "Dandelya $VERSION" --notes-file "notes/$VERSION.md" --target "$GITHUB_SHA" --latest
           fi
