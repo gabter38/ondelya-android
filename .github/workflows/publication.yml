@@ -19,6 +19,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+      DISCORD_CLIENT_SECRET: ${{ secrets.DISCORD_CLIENT_SECRET }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -58,6 +59,8 @@ jobs:
             echo "KEY_ALIAS=$ALIAS"
             echo "KEY_PASSWORD=$KEY_PASS"
           } >> "$GITHUB_ENV"
+      - name: Client Discord
+        run: test -n "$DISCORD_CLIENT_SECRET" || { echo "::error::Secret DISCORD_CLIENT_SECRET manquant : ajoute le client secret de l'application Discord dans les secrets GitHub du dépôt"; exit 1; }
       - name: Compilation
         run: ./gradlew :androidApp:assembleRelease --no-daemon
       - uses: actions/upload-artifact@v4

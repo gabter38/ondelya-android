@@ -1,5 +1,6 @@
 package com.metrolist.shared.discord
 
+import com.metrolist.shared.BuildConfig
 import com.metrolist.shared.deviceconnect.DeviceCrypto
 import com.metrolist.shared.utils.Logger
 import io.ktor.client.HttpClient
@@ -123,6 +124,7 @@ class DiscordAuth(
                     formParameters =
                         parameters {
                             append("client_id", DISCORD_APP_ID.toString())
+                            BuildConfig.DISCORD_CLIENT_SECRET.takeIf { it.isNotBlank() }?.let { append("client_secret", it) }
                             append("grant_type", grantType)
                             extraParams.forEach { (name, value) -> append(name, value) }
                         },
@@ -163,7 +165,7 @@ class DiscordAuth(
 
     companion object {
         private const val TAG = "DiscordSvc"
-        private const val DISCORD_APP_ID = 1582438870241509601L
+        private const val DISCORD_APP_ID = 1583099995660357664L
         private const val DISCORD_OAUTH_AUTHORIZE = "https://discord.com/oauth2/authorize"
         private const val DISCORD_OAUTH_TOKEN = "https://discord.com/api/v10/oauth2/token"
         private const val DISCORD_REDIRECT_URI = "metrolist-auth://discord/callback"
