@@ -1,13 +1,11 @@
-# Ondelya pour Android
+# Dandelya pour Android
 
 Application de musique pour Android : recherche, tops, import de playlists (YouTube, Spotify,
 Deezer et autres), paroles, fondu enchaîné et téléchargements.
 
-La version Windows est dans un dépôt séparé : [gabter38/ondelya](https://github.com/gabter38/ondelya).
-
 ## Télécharger
 
-**[Télécharger Ondelya.apk](https://github.com/gabter38/ondelya-android/releases/latest/download/Ondelya.apk)** (Android 7 ou plus récent)
+**[Télécharger Dandelya.apk](https://github.com/sdqnqsldhjoqsndjbqsijdbnqsjhdb/dandelya-android/releases/latest/download/Dandelya.apk)** (Android 7 ou plus récent)
 
 Ouvre le fichier sur ton téléphone et autorise l'installation depuis ton navigateur quand
 Android le demande.
@@ -32,14 +30,14 @@ La signature utilise les variables `KEYSTORE_PATH`, `KEYSTORE_PASSWORD`, `KEY_AL
 ## Publier une version
 
 Augmenter `appVersion` dans `gradle.properties` et `versionCode` dans
-`androidApp/build.gradle.kts`, compiler, puis publier l'APK sous le nom `Ondelya.apk`.
+`androidApp/build.gradle.kts`, compiler, puis publier l'APK sous le nom `Dandelya.apk`.
 
 ## Origine et licence
 
-Ondelya pour Android est une version modifiée de
+Dandelya pour Android est une version modifiée de
 [Metrolist](https://github.com/MetrolistGroup/Metrolist) 14.0.1, modifiée à partir de novembre
 2026 : nom, logo, couleur, mise à jour obligatoire depuis ce dépôt, envoi de rapports et demande
 de dons désactivés. Le README d'origine est dans [README.metrolist.md](README.metrolist.md).
 
-Distribuée sous licence [GPL-3.0](LICENSE). Ondelya n'est affiliée ni à YouTube, ni à Spotify,
+Distribuée sous licence [GPL-3.0](LICENSE). Dandelya n'est affiliée ni à YouTube, ni à Spotify,
 ni à Deezer.

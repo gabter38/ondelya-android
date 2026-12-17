@@ -41,9 +41,9 @@ jobs:
           ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASS: ${{ secrets.KEY_PASSWORD }}
         run: |
-          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/ondelya.jks"
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/dandelya.jks"
           {
-            echo "KEYSTORE_PATH=$RUNNER_TEMP/ondelya.jks"
+            echo "KEYSTORE_PATH=$RUNNER_TEMP/dandelya.jks"
             echo "KEYSTORE_PASSWORD=$PASSWORD"
             echo "KEY_ALIAS=$ALIAS"
             echo "KEY_PASSWORD=$KEY_PASS"
@@ -61,6 +61,6 @@ jobs:
         run: |
           apk=$(find androidApp/build/outputs/apk -name '*.apk' | grep -i universal | head -1)
           test -n "$apk" || apk=$(find androidApp/build/outputs/apk -name '*.apk' | head -1)
-          cp "$apk" Ondelya.apk
-          sha256sum Ondelya.apk > SHA256SUMS
-          gh release create "v$VERSION" Ondelya.apk SHA256SUMS --title "Ondelya $VERSION (Bêta)" --notes-file "notes/$VERSION.md" --target "$GITHUB_SHA" --prerelease
+          cp "$apk" Dandelya.apk
+          sha256sum Dandelya.apk > SHA256SUMS
+          gh release create "v$VERSION" Dandelya.apk SHA256SUMS --title "Dandelya $VERSION (Bêta)" --notes-file "notes/$VERSION.md" --target "$GITHUB_SHA" --prerelease

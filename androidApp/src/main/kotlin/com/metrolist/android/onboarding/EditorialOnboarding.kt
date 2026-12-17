@@ -90,9 +90,9 @@ internal fun OnboardingContent(
         welcomeContent = { modifier ->
             val iconRes =
                 if (MaterialTheme.colorScheme.background.luminance() < 0.5f) {
-                    R.drawable.ondelya_logo
+                    R.drawable.dandelya_logo
                 } else {
-                    R.drawable.ondelya_logo
+                    R.drawable.dandelya_logo
                 }
             Image(
                 painter = painterResource(iconRes),

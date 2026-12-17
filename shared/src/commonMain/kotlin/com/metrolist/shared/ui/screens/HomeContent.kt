@@ -969,7 +969,7 @@ private fun HomeSpeedDialShelf(
     isWide: Boolean = false,
 ) {
     val horizontalPadding = if (isWide) 24.dp else 16.dp
-    // Ondelya : la sélection rapide de la version Windows, une liste dans un cadre fin.
+    // Dandelya : la sélection rapide de la version Windows, une liste dans un cadre fin.
     Column(
         modifier =
             Modifier

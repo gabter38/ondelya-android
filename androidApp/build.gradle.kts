@@ -252,7 +252,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "app.ondelya.music"
+        applicationId = "app.dandelya.music"
         minSdk = 24
         targetSdk = 37
         versionCode = 29
@@ -294,7 +294,7 @@ android {
             isShrinkResources = true
             ndk.debugSymbolLevel = "FULL"
             optimization.keepRules { ignoreFrom("com.materialkolor:material-kolor-android:5.0.1") }
-            manifestPlaceholders["appLabel"] = "Ondelya"
+            manifestPlaceholders["appLabel"] = "Dandelya"
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
@@ -317,7 +317,7 @@ android {
         }
         debug {
             applicationIdSuffix = ".debug"
-            manifestPlaceholders["appLabel"] = "Ondelya Debug"
+            manifestPlaceholders["appLabel"] = "Dandelya Debug"
         }
     }
 

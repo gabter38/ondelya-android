@@ -137,7 +137,7 @@ fun MiniPlayer(
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val active = isActive && lifecycleState == Lifecycle.State.RESUMED
     val marqueeModifier = rememberTrackMarquee(song.id, active, 3_000L)
-    OndelyaMiniPlayer(
+    DandelyaMiniPlayer(
         song = song,
         isPlaying = isPlaying,
         marqueeModifier = marqueeModifier,

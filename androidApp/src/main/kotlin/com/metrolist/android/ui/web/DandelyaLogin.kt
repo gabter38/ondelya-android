@@ -1,8 +1,8 @@
 /*
- * Ondelya (version modifiée de Metrolist, 2026)
+ * Dandelya (version modifiée de Metrolist, 2026)
  * Licensed under GPL-3.0 | See git history for contributors
  *
- * La connexion d'Ondelya, comme sur Windows : une fenêtre de navigateur ouvre la connexion Google,
+ * La connexion d'Dandelya, comme sur Windows : une fenêtre de navigateur ouvre la connexion Google,
  * puis les cookies de YouTube Music sont repris dès qu'ils existent. Windows lit les cookies de la
  * page ; ici on les lit de la même façon, puis on attend que la page de YouTube Music ait publié sa
  * configuration (visiteur, compte) avant d'enregistrer la session.
@@ -70,7 +70,7 @@ private fun unquote(raw: String?): String? {
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-fun OndelyaLogin(
+fun DandelyaLogin(
     mode: String = "ytm",
     onDone: (Boolean) -> Unit,
 ) {
@@ -230,7 +230,7 @@ fun OndelyaLogin(
         if (blank || browser) {
             Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    if (browser) "La page de Spotify est ouverte dans ton navigateur. Connecte-toi, puis reviens dans Ondelya : la connexion se termine toute seule."
+                    if (browser) "La page de Spotify est ouverte dans ton navigateur. Connecte-toi, puis reviens dans Dandelya : la connexion se termine toute seule."
                     else "Ton téléphone n'arrive pas à afficher la page de Spotify ici. Connecte-toi plutôt dans ton navigateur.",
                     color = ComposeColor(0xFFB3A79E),
                 )

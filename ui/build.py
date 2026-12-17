@@ -1,4 +1,4 @@
-"""Assemble l'interface web d'Ondelya : insère les icônes Lucide et copie les polices.
+"""Assemble l'interface web d'Dandelya : insère les icônes Lucide et copie les polices.
 
 Usage : python ui/build.py <dossier des icônes lucide> <dossier des polices Inter>
 Le résultat va dans androidApp/src/main/assets/ui, publié aussi sur GitHub Pages.

@@ -183,7 +183,7 @@
     <string name="import_error_unsupported_playlist_entries">רשימת ההשמעה הזו מכילה קבצים מקומיים או קישורים ישירים שאין ל-Android גישה אליהם. יש לייבא רשימה עם קישורי YouTube או לבחור את הקבצים המקומיים במחשב.</string>
     <string name="import_error_local_files_require_local_playlist">אפשר לייבא קובצי שמע מקומיים רק לרשימת השמעה מקומית.</string>
     <string name="import_error_file_read_failed">לא ניתן לקרוא את קובץ רשימת ההשמעה. יש לבחור אותו שוב ולהעניק גישה לקובץ.</string>
-    <string name="startup_error_title">שגיאה בהפעלת Ondelya</string>
+    <string name="startup_error_title">שגיאה בהפעלת Dandelya</string>
     <string name="lyrics_show_translations">הצגת תרגומים</string>
     <string name="artist_latest_release">ההוצאה האחרונה</string>
     <string name="top_tracks">הרצועות המובילות</string>
@@ -333,7 +333,7 @@
     <string name="statistics_load_failed">לא ניתן לרענן את הסטטיסטיקות. נסה שוב.</string>
     <string name="desktop_platform_unsupported">מערכת ההפעלה הזו אינה נתמכת על ידי Metrolist. השתמש ב-Windows 10 ומעלה, ב-macOS או בהפצת Linux שאינה Omarchy.</string>
     <string name="shortcut_toggle_expanded">הרחבה או כיווץ של הנגן</string>
-    <string name="desktop_display_unavailable">Ondelya לא הצליח להתחבר לתצוגת X של ההפעלה הזו. הפעל אותו מתוך סביבת שולחן העבודה כאשר המשתנה DISPLAY מוגדר.</string>
+    <string name="desktop_display_unavailable">Dandelya לא הצליח להתחבר לתצוגת X של ההפעלה הזו. הפעל אותו מתוך סביבת שולחן העבודה כאשר המשתנה DISPLAY מוגדר.</string>
     <string name="webkit_install_hint">הכניסה המובנית דורשת WebKitGTK 4.1 (%1$s). התקן אותו באמצעות מנהל החבילות של המערכת.</string>
     <string name="webkit_install_command">התקן באמצעות:\n%1$s</string>
     <string name="webkit_appimage_hint">גם גרסאות AppImage משתמשות בספריות WebKitGTK של המערכת לצורך כניסה.</string>
@@ -361,7 +361,7 @@
     <string name="queue_youtube_history_paused_desc">חדש את רישום היסטוריית ההאזנה כדי לשמור השמעות בתור כשאין חיבור לאינטרנט</string>
     <string name="search_online_failed">לא ניתן לחפש באינטרנט. בדוק את החיבור ונסה שוב.</string>
     <string name="search_load_more_failed">לא ניתן לטעון תוצאות נוספות.</string>
-    <string name="discord_error_gateway_configuration">Discord דחה את תצורת החיבור. עדכן את Ondelya לפני שתנסה שוב.</string>
+    <string name="discord_error_gateway_configuration">Discord דחה את תצורת החיבור. עדכן את Dandelya לפני שתנסה שוב.</string>
     <string name="discord_preview_buttons_adjusted">Discord מקצר תוויות ארוכות של כפתורים ומשמיט כפתורים שהקישורים שלהם ארוכים מדי. התצוגה המקדימה הזו מציגה את הכפתורים שיישלחו.</string>
     <string name="discord_presence_status_warning">נוכחות עשירה שולחת ל-Discord את המצב ״מחובר״. היא עשויה לעקוף את ״בלתי נראה״ או ״נא לא להפריע״, גם כשהניגון נעצר.</string>
     <string name="discord_refresh_queued">רענון הנוכחות נוסף לתור.</string>
@@ -411,7 +411,7 @@
     <string name="onboarding_migration_description">מצאנו מסד נתונים עצמאי של Metrolist. אפשר להעביר את הפלייליסטים, ההיסטוריה, הלייקים ונתוני הספרייה במקום. ניתן לשחזר את מסד הנתונים המקורי אם ההעברה תיכשל.</string>
     <string name="onboarding_migration_complete_title">החשבון שלך הועבר</string>
     <string name="onboarding_migration_complete_description">החשבון, הפלייליסטים, ההיסטוריה, הלייקים ונתוני הספרייה שלך מוכנים לשימוש בגרסה הזו של Metrolist.</string>
-    <string name="onboarding_crash_reports_title">עזרו לשפר את Ondelya</string>
+    <string name="onboarding_crash_reports_title">עזרו לשפר את Dandelya</string>
     <string name="onboarding_crash_reports_description">אפשר לשתף נתוני אבחון דרך Sentry כדי לעזור לנו למצוא ולתקן בעיות. ניתן לשנות זאת בכל עת בהגדרות.</string>
     <string name="onboarding_notifications_title">אישור התראות</string>
     <string name="onboarding_notifications_description">אפשר להפעיל התראות על השמעה והורדות.</string>
@@ -427,10 +427,10 @@
     <string name="onboarding_finish_title">הכול מוכן</string>
     <string name="onboarding_finish_description">ההגדרה הושלמה. אפשר להתחיל להאזין, או להעביר קודם את החשבון והנתונים שלך.</string>
     <string name="onboarding_restore_backup">שחזור מגיבוי</string>
-    <string name="onboarding_settings_hint">כדי להתאים את Ondelya, יש לפתוח את ההגדרות מהתפריט בפינה הימנית העליונה.</string>
+    <string name="onboarding_settings_hint">כדי להתאים את Dandelya, יש לפתוח את ההגדרות מהתפריט בפינה הימנית העליונה.</string>
     <string name="onboarding_no_saved_accounts">לא נמצאו חשבונות מקושרים.</string>
     <string name="onboarding_account_picture">תמונת הפרופיל של %1$s</string>
-    <string name="onboarding_backup_picker_title">שחזור גיבוי של Ondelya</string>
+    <string name="onboarding_backup_picker_title">שחזור גיבוי של Dandelya</string>
     <string name="onboarding_backup_picker_error">לא ניתן לפתוח את בורר הגיבוי: %1$s</string>
     <string name="onboarding_backup_restore_failed">השחזור נכשל: %1$s</string>
     <string name="new_badge">חדש</string>
@@ -485,7 +485,7 @@
     <string name="settings_canvas_playback_summary">נגינת קטעים קצרים או הקליפ המלא מאחורי הנגן</string>
     <string name="settings_normalization_summary">איזון עוצמת השמע בין שירים למניעת הבדלים גדולים</string>
     <string name="settings_loudness_target_summary">הגדרת עוצמת השמע הרצויה כשנרמול השמע פעיל</string>
-    <string name="settings_stop_on_close_summary">עצירת הנגינה כשמסירים את Ondelya מרשימת היישומים האחרונים</string>
+    <string name="settings_stop_on_close_summary">עצירת הנגינה כשמסירים את Dandelya מרשימת היישומים האחרונים</string>
     <string name="settings_screen_awake_summary">בחירה אם הנגן או מילות השיר ישאירו את המסך דולק</string>
     <string name="settings_translation_mode_summary">תרגום המילים או תעתוק ההגייה שלהן לכתב היעד</string>
     <string name="settings_translation_provider_summary">בחירת השירות שמתרגם את מילות השירים</string>
@@ -504,7 +504,7 @@
     <string name="settings_reset_download_folder_summary">שימוש בתיקיית ברירת המחדל לשירים שהורדו</string>
     <string name="settings_diagnostic_logs_summary">קריאה והעתקה של יומן האבחון של היישום</string>
     <string name="settings_log_directory_summary">עיון בקובצי יומן שמורים דרך מנהל הקבצים</string>
-    <string name="settings_check_releases_summary">בדיקת גרסה חדשה יותר של Ondelya ב-GitHub</string>
+    <string name="settings_check_releases_summary">בדיקת גרסה חדשה יותר של Dandelya ב-GitHub</string>
     <string name="settings_share_apk_summary">שיתוף חבילת היישום המותקן כקובץ</string>
     <string name="settings_system_font_summary">שימוש בגופן שמספקת מערכת ההפעלה</string>
     <string name="settings_thumbnail_shape_summary">בחירת צורת העטיפות בנגן המורחב</string>

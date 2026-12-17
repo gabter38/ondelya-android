@@ -1,5 +1,5 @@
 /*
- * Ondelya (version modifiée de Metrolist, 2026)
+ * Dandelya (version modifiée de Metrolist, 2026)
  * Licensed under GPL-3.0 | See git history for contributors
  *
  * La mise à jour obligatoire : la nouvelle version est téléchargée puis proposée à
@@ -32,13 +32,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.metrolist.shared.generated.resources.Res
-import com.metrolist.shared.generated.resources.ondelya_update_allow
-import com.metrolist.shared.generated.resources.ondelya_update_downloading
-import com.metrolist.shared.generated.resources.ondelya_update_failed
-import com.metrolist.shared.generated.resources.ondelya_update_install
-import com.metrolist.shared.generated.resources.ondelya_update_later
-import com.metrolist.shared.generated.resources.ondelya_update_retry
-import com.metrolist.shared.generated.resources.ondelya_update_title
+import com.metrolist.shared.generated.resources.dandelya_update_allow
+import com.metrolist.shared.generated.resources.dandelya_update_downloading
+import com.metrolist.shared.generated.resources.dandelya_update_failed
+import com.metrolist.shared.generated.resources.dandelya_update_install
+import com.metrolist.shared.generated.resources.dandelya_update_later
+import com.metrolist.shared.generated.resources.dandelya_update_retry
+import com.metrolist.shared.generated.resources.dandelya_update_title
 import com.metrolist.shared.ui.components.AlertDialog
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -81,20 +81,20 @@ fun MandatoryUpdate() {
 
     AlertDialog(
         onDismissRequest = {},
-        title = { Text(stringResource(Res.string.ondelya_update_title, release.version)) },
+        title = { Text(stringResource(Res.string.dandelya_update_title, release.version)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 when (current) {
-                    is AppUpdateState.Error -> Text(stringResource(Res.string.ondelya_update_failed))
+                    is AppUpdateState.Error -> Text(stringResource(Res.string.dandelya_update_failed))
                     is AppUpdateState.Downloading -> {
-                        Text(stringResource(Res.string.ondelya_update_downloading))
+                        Text(stringResource(Res.string.dandelya_update_downloading))
                         LinearProgressIndicator(
                             progress = { current.progress / 100f },
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
                     else -> {
-                        Text(stringResource(Res.string.ondelya_update_downloading))
+                        Text(stringResource(Res.string.dandelya_update_downloading))
                         LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                     }
                 }
@@ -121,16 +121,16 @@ fun MandatoryUpdate() {
                         Text(
                             stringResource(
                                 if (AppUpdateManager.canInstallPackages(context)) {
-                                    Res.string.ondelya_update_install
+                                    Res.string.dandelya_update_install
                                 } else {
-                                    Res.string.ondelya_update_allow
+                                    Res.string.dandelya_update_allow
                                 },
                             ),
                         )
                     }
                 is AppUpdateState.Error ->
                     TextButton(onClick = { scope.launch { AppUpdateManager.download(context, release) } }) {
-                        Text(stringResource(Res.string.ondelya_update_retry))
+                        Text(stringResource(Res.string.dandelya_update_retry))
                     }
                 else -> Unit
             }
@@ -139,7 +139,7 @@ fun MandatoryUpdate() {
             if (current is AppUpdateState.Error) {
                 {
                     TextButton(onClick = { postponed = true }) {
-                        Text(stringResource(Res.string.ondelya_update_later))
+                        Text(stringResource(Res.string.dandelya_update_later))
                     }
                 }
             } else {

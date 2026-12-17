@@ -1,5 +1,5 @@
 /**
- * Ondelya (GPL-3.0): l'appui de la version Windows. L'élément s'enfonce et s'éclaircit à
+ * Dandelya (GPL-3.0): l'appui de la version Windows. L'élément s'enfonce et s'éclaircit à
  * peine, sans l'onde de Material. Les valeurs sont celles de crates/ui/src/motion.rs.
  */
 
@@ -29,7 +29,7 @@ private const val RELEASE_MILLIS = 200
 private const val PRESS_FILL = 0.08f
 private val Expo = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
 
-internal data class OndelyaPressIndication(
+internal data class DandelyaPressIndication(
     private val fill: Color,
 ) : IndicationNodeFactory {
     override fun create(interactionSource: InteractionSource): DelegatableNode = PressNode(interactionSource, fill)

@@ -36,7 +36,7 @@ object SentryManager {
     }
 
     private fun applyEnabled(enabled: Boolean) {
-        // Ondelya n'envoie aucun rapport : l'adresse ci-dessous est celle du projet d'origine.
+        // Dandelya n'envoie aucun rapport : l'adresse ci-dessous est celle du projet d'origine.
         if (true) {
             Sentry.close()
             return

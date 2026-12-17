@@ -19,7 +19,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 
 /**
- * Opens Spotify's sign-in page in a WebView set up like OndelyaLogin's and checks that the form
+ * Opens Spotify's sign-in page in a WebView set up like DandelyaLogin's and checks that the form
  * is drawn. Every console message, load error and the page's text are logged under "SpotifyPage".
  */
 class SpotifyLoginPageTest {

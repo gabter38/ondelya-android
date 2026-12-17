@@ -7,7 +7,7 @@
 
 package com.metrolist.android.ui.components
 
-import com.metrolist.shared.ui.components.OndelyaMiniPlayer
+import com.metrolist.shared.ui.components.DandelyaMiniPlayer
 import android.widget.Toast
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -375,7 +375,7 @@ fun MiniPlayer(
                 ),
     ) {
         if (!useDesktopLayout) {
-            OndelyaMiniPlayer(
+            DandelyaMiniPlayer(
                 song = song,
                 isPlaying = isPlaying,
                 marqueeModifier = marqueeModifier,

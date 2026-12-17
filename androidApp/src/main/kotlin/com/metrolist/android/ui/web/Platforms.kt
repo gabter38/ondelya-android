@@ -1,9 +1,9 @@
 /*
- * Ondelya (version modifiée de Metrolist, 2026)
+ * Dandelya (version modifiée de Metrolist, 2026)
  * Licensed under GPL-3.0 | See git history for contributors
  *
  * Les comptes des autres plateformes (Spotify, Tidal, Subsonic, Jellyfin) : on se connecte, on lit
- * les playlists et les favoris, puis Ondelya retrouve chaque titre sur YouTube Music pour le jouer.
+ * les playlists et les favoris, puis Dandelya retrouve chaque titre sur YouTube Music pour le jouer.
  * Rien n'est renvoyé vers la plateforme d'origine.
  */
 
@@ -35,7 +35,7 @@ object Platforms {
     private const val TIDAL_SCOPE = "r_usr w_usr w_sub"
     private const val CAP = 150
 
-    private fun prefs(context: Context) = context.getSharedPreferences("ondelya_platforms", Context.MODE_PRIVATE)
+    private fun prefs(context: Context) = context.getSharedPreferences("dandelya_platforms", Context.MODE_PRIVATE)
 
     private fun enc(value: String) = URLEncoder.encode(value, "UTF-8")
 
@@ -52,7 +52,7 @@ object Platforms {
         connection.requestMethod = method
         connection.connectTimeout = 15_000
         connection.readTimeout = 25_000
-        connection.setRequestProperty("User-Agent", "Ondelya")
+        connection.setRequestProperty("User-Agent", "Dandelya")
         headers.forEach { (k, v) -> connection.setRequestProperty(k, v) }
         if (body != null) {
             connection.doOutput = true
@@ -167,7 +167,7 @@ object Platforms {
 
     /**
      * La connexion Spotify en cours : la page de connexion de Spotify s'ouvre dans l'appli
-     * (OndelyaLogin), qui intercepte le retour sur [SPOTIFY_REDIRECT] et complète ce résultat.
+     * (DandelyaLogin), qui intercepte le retour sur [SPOTIFY_REDIRECT] et complète ce résultat.
      * Aucun navigateur externe ni serveur local : rien ne se perd quand Android met l'appli en
      * arrière-plan, et YouTube Music n'a pas besoin d'être connecté.
      */
@@ -182,7 +182,7 @@ object Platforms {
      * Secours quand la page Spotify ne s'affiche pas dans l'appli : la connexion se fait dans le
      * navigateur, qui revient sur [SPOTIFY_REDIRECT]. Si Android a gelé l'appli entre-temps, la
      * demande du navigateur attend dans la file du port et se termine dès qu'on revient dans
-     * Ondelya. Bloquant : à appeler hors du fil principal. Renvoie null si annulé.
+     * Dandelya. Bloquant : à appeler hors du fil principal. Renvoie null si annulé.
      */
     fun spotifyBrowserWait(context: Context): Boolean? {
         spotifyServer?.let { runCatching { it.close() } }
@@ -201,8 +201,8 @@ object Platforms {
                     val line = runCatching { socket.getInputStream().bufferedReader().readLine() }.getOrNull().orEmpty()
                     val target = line.substringAfter(" ").substringBefore(" ")
                     val code = android.net.Uri.parse("http://127.0.0.1$target").getQueryParameter("code")
-                    val text = if (code != null) "Connexion réussie. Tu peux revenir à Ondelya." else "Connexion annulée."
-                    val page = "<html><head><meta charset=utf-8><meta name=viewport content='width=device-width'></head><body style='background:#070707;color:#fafafa;font-family:sans-serif;text-align:center;padding:60px 20px'><h2>Ondelya</h2><p>$text</p></body></html>"
+                    val text = if (code != null) "Connexion réussie. Tu peux revenir à Dandelya." else "Connexion annulée."
+                    val page = "<html><head><meta charset=utf-8><meta name=viewport content='width=device-width'></head><body style='background:#070707;color:#fafafa;font-family:sans-serif;text-align:center;padding:60px 20px'><h2>Dandelya</h2><p>$text</p></body></html>"
                     val bytes = page.toByteArray()
                     runCatching {
                         socket.getOutputStream().apply {
@@ -550,7 +550,7 @@ object Platforms {
         val p = prefs(context)
         val salt = b64url(random(6))
         return "${p.getString("subsonic.server", "")}/rest/$path.view?u=${enc(p.getString("subsonic.user", "") ?: "")}" +
-            "&t=${md5((p.getString("subsonic.token", "") ?: "") + salt)}&s=$salt&v=1.16.1&c=ondelya&f=json$extra"
+            "&t=${md5((p.getString("subsonic.token", "") ?: "") + salt)}&s=$salt&v=1.16.1&c=dandelya&f=json$extra"
     }
 
     private fun subsonicCall(
@@ -565,7 +565,7 @@ object Platforms {
 
     // ---------- Jellyfin ----------
 
-    private const val JELLY_AUTH = "MediaBrowser Client=\"Ondelya\", Device=\"Android\", DeviceId=\"ondelya-android\", Version=\"2\""
+    private const val JELLY_AUTH = "MediaBrowser Client=\"Dandelya\", Device=\"Android\", DeviceId=\"dandelya-android\", Version=\"2\""
 
     private fun jelly(
         context: Context,

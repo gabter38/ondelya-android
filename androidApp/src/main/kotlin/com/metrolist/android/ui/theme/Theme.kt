@@ -45,7 +45,7 @@ import com.metrolist.shared.ui.theme.DefaultThemeColor
 import com.metrolist.shared.ui.theme.MetrolistShapes
 import com.metrolist.shared.ui.theme.ThemeColorExtractor
 import com.metrolist.shared.ui.theme.animateColorScheme
-import com.metrolist.shared.ui.theme.ondelyaColorScheme
+import com.metrolist.shared.ui.theme.dandelyaColorScheme
 import com.metrolist.shared.ui.theme.orIfIllegible
 import com.metrolist.shared.ui.theme.pureBlack
 import com.metrolist.shared.ui.theme.themeColorScheme
@@ -76,7 +76,7 @@ fun MetrolistTheme(
     val isTv = remember(context) { context.isAndroidTv() }
 
     // Les couleurs de la version Windows, quels que soient le fond d'écran et la pochette.
-    val baseColorScheme = ondelyaColorScheme(darkTheme)
+    val baseColorScheme = dandelyaColorScheme(darkTheme)
 
     val colorScheme =
         remember(baseColorScheme, pureBlack, darkTheme) {

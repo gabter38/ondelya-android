@@ -118,7 +118,7 @@ enum class UpdateFailure { CHECK, NO_APK, DOWNLOAD, DIGEST, INSTALL }
 
 object AppUpdateManager {
     const val CHANNEL_ID = "updates"
-    private const val RELEASES_URL = "https://api.github.com/repos/gabter38/ondelya-android/releases?per_page=50"
+    private const val RELEASES_URL = "https://api.github.com/repos/sdqnqsldhjoqsndjbqsijdbnqsjhdb/dandelya-android/releases?per_page=50"
     private const val NOTIFICATION_ID = 1400
     private const val MAX_APK_BYTES = 512L * 1024 * 1024
     private const val MIN_FREE_SPACE_BYTES = 16L * 1024 * 1024
@@ -206,7 +206,7 @@ object AppUpdateManager {
                             .url(RELEASES_URL)
                             .header("Accept", "application/vnd.github+json")
                             .header("X-GitHub-Api-Version", "2022-11-28")
-                            .header("User-Agent", "Ondelya/${BuildConfig.VERSION_NAME}")
+                            .header("User-Agent", "Dandelya/${BuildConfig.VERSION_NAME}")
                             .build()
                     val allReleases =
                         client.newCall(request).execute().use { response ->
@@ -269,7 +269,7 @@ object AppUpdateManager {
                     Request
                         .Builder()
                         .url(asset.downloadUrl)
-                        .header("User-Agent", "Ondelya/${BuildConfig.VERSION_NAME}")
+                        .header("User-Agent", "Dandelya/${BuildConfig.VERSION_NAME}")
                         .build()
                 var downloaded = 0L
                 val call = client.newCall(request).also { activeDownload = it }
@@ -548,7 +548,7 @@ object AppUpdateManager {
 }
 
 private const val CHECK_INTERVAL_MILLIS = 60 * 60 * 1_000L
-private const val CACHE_SOURCE = "github-releases-ondelya-v1"
+private const val CACHE_SOURCE = "github-releases-dandelya-v1"
 private val PREFERRED_APK_NAMES =
-    listOf("Ondelya.apk")
+    listOf("Dandelya.apk")
 private val BLOCKED_APK_MARKERS = listOf("debug", "unsigned", "unaligned", "test", "benchmark")

@@ -311,7 +311,7 @@ class MainActivity : ComponentActivity() {
                 LocalDensity provides density,
             ) {
                 val app = application as App
-                // Pas d'écran d'accueil d'origine : Ondelya a le sien.
+                // Pas d'écran d'accueil d'origine : Dandelya a le sien.
                 var onboardingComplete by remember {
                     if (!app.onboardingManager.isComplete) app.completeOnboarding(false)
                     mutableStateOf(true)
@@ -330,7 +330,7 @@ class MainActivity : ComponentActivity() {
                                 }
                             },
                         )
-                        // L'interface d'Ondelya couvre toute l'appli.
+                        // L'interface d'Dandelya couvre toute l'appli.
                         var showLogin by remember { mutableStateOf(false) }
                         var loginMode by remember { mutableStateOf("ytm") }
                         var loginTick by remember { mutableStateOf(0) }
@@ -338,7 +338,7 @@ class MainActivity : ComponentActivity() {
                         androidx.compose.foundation.layout.Box(
                             Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF070707)),
                         ) {
-                            com.metrolist.android.ui.web.OndelyaWebUi(
+                            com.metrolist.android.ui.web.DandelyaWebUi(
                                 player = webPlayer,
                                 onLogin = { mode ->
                                     loginMode = mode
@@ -347,7 +347,7 @@ class MainActivity : ComponentActivity() {
                                 loginTick = loginTick,
                             )
                             if (showLogin) {
-                                com.metrolist.android.ui.web.OndelyaLogin(
+                                com.metrolist.android.ui.web.DandelyaLogin(
                                     mode = loginMode,
                                     onDone = { ok ->
                                         showLogin = false
