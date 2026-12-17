@@ -85,10 +85,31 @@ fun DandelyaLogin(
     var blank by remember { mutableStateOf(false) }
     var browser by remember { mutableStateOf(false) }
 
-    BackHandler { onDone(false) }
+    BackHandler {
+        if (mode == "spotify") Platforms.stopSpotifyListener()
+        onDone(false)
+    }
 
-    // Le mode navigateur s'arrête avec cet écran.
-    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { if (mode == "spotify") Platforms.spotifyBrowserStop() } }
+    // Le serveur local écoute dès l'ouverture de la connexion Spotify : le retour de la WebView
+    // (même quand elle charge l'adresse de retour sans l'intercepter) et celui du navigateur y
+    // aboutissent sans erreur de connexion.
+    androidx.compose.runtime.LaunchedEffect(mode) {
+        if (mode != "spotify") return@LaunchedEffect
+        val started =
+            Platforms.startSpotifyListener(appContext) { ok ->
+                busy = false
+                if (ok) {
+                    onDone(true)
+                } else {
+                    browser = false
+                    message = "Spotify n'a pas accepté la connexion, réessaie"
+                }
+            }
+        if (!started) {
+            browser = false
+            message = "Le serveur de connexion local (port 8989) n'a pas pu démarrer"
+        }
+    }
 
     // Spotify, secours : si la page reste vide (WebView trop ancienne, page bloquée), la connexion
     // passe par le navigateur du téléphone.
@@ -103,20 +124,6 @@ fun DandelyaLogin(
         }.onFailure {
             browser = false
             message = "Aucun navigateur trouvé sur ce téléphone"
-            return
-        }
-        scope.launch(kotlinx.coroutines.Dispatchers.IO) {
-            val result = runCatching { Platforms.spotifyBrowserWait(appContext) }.getOrDefault(false)
-            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
-                when (result) {
-                    null -> browser = false
-                    true -> onDone(true)
-                    false -> {
-                        browser = false
-                        message = "Spotify n'a pas accepté la connexion, réessaie"
-                    }
-                }
-            }
         }
     }
 

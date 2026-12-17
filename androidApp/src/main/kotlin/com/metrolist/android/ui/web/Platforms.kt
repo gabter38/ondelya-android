@@ -10,10 +10,16 @@
 package com.metrolist.android.ui.web
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.util.Base64
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.IOException
 import java.net.HttpURLConnection
+import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.net.ServerSocket
 import java.net.URL
 import java.net.URLEncoder
 import java.security.MessageDigest
@@ -167,63 +173,88 @@ object Platforms {
 
     /**
      * La connexion Spotify en cours : la page de connexion de Spotify s'ouvre dans l'appli
-     * (DandelyaLogin), qui intercepte le retour sur [SPOTIFY_REDIRECT] et complète ce résultat.
-     * Aucun navigateur externe ni serveur local : rien ne se perd quand Android met l'appli en
-     * arrière-plan, et YouTube Music n'a pas besoin d'être connecté.
+     * (DandelyaLogin). Le retour sur [SPOTIFY_REDIRECT] est intercepté par la WebView ou reçu par
+     * le serveur local, puis la connexion se termine et complète ce résultat.
      */
     @Volatile
     var spotifyPending: kotlinx.coroutines.CompletableDeferred<Boolean>? = null
 
-    /** Le serveur de retour du mode navigateur, fermé avant d'en ouvrir un autre. */
+    /** Le serveur de retour de la connexion Spotify (WebView et navigateur), sur le port 8989. */
     @Volatile
-    private var spotifyServer: java.net.ServerSocket? = null
+    private var spotifyServer: ServerSocket? = null
 
     /**
-     * Secours quand la page Spotify ne s'affiche pas dans l'appli : la connexion se fait dans le
-     * navigateur, qui revient sur [SPOTIFY_REDIRECT]. Si Android a gelé l'appli entre-temps, la
-     * demande du navigateur attend dans la file du port et se termine dès qu'on revient dans
-     * Dandelya. Bloquant : à appeler hors du fil principal. Renvoie null si annulé.
+     * Écoute le retour de la connexion sur [SPOTIFY_REDIRECT]. Le serveur démarre dès l'ouverture
+     * de l'écran de connexion : la WebView comme le navigateur aboutissent dessus sans erreur de
+     * connexion. Il reste actif quand l'appli passe en arrière-plan ou que l'écran est recréé, et
+     * s'arrête quand la connexion aboutit, est annulée ou après dix minutes. [onResult] est appelé
+     * sur le fil principal. Renvoie false si le port ne peut pas être ouvert.
      */
-    fun spotifyBrowserWait(context: Context): Boolean? {
-        spotifyServer?.let { runCatching { it.close() } }
+    fun startSpotifyListener(
+        context: Context,
+        onResult: (Boolean) -> Unit,
+    ): Boolean {
+        stopSpotifyListener()
+        val app = context.applicationContext
         val server =
-            java.net.ServerSocket().apply {
-                reuseAddress = true
-                soTimeout = 10 * 60_000
-                bind(java.net.InetSocketAddress(java.net.InetAddress.getByName("127.0.0.1"), 8989), 4)
+            try {
+                ServerSocket().apply {
+                    reuseAddress = true
+                    soTimeout = 10 * 60_000
+                    bind(InetSocketAddress(InetAddress.getByName("127.0.0.1"), 8989), 4)
+                }
+            } catch (_: Exception) {
+                return false
             }
         spotifyServer = server
-        try {
-            while (true) {
-                val client = try { server.accept() } catch (_: java.io.IOException) { return null }
-                client.use { socket ->
-                    socket.soTimeout = 10_000
-                    val line = runCatching { socket.getInputStream().bufferedReader().readLine() }.getOrNull().orEmpty()
-                    val target = line.substringAfter(" ").substringBefore(" ")
-                    val code = android.net.Uri.parse("http://127.0.0.1$target").getQueryParameter("code")
-                    val text = if (code != null) "Connexion réussie. Tu peux revenir à Dandelya." else "Connexion annulée."
-                    val page = "<html><head><meta charset=utf-8><meta name=viewport content='width=device-width'></head><body style='background:#070707;color:#fafafa;font-family:sans-serif;text-align:center;padding:60px 20px'><h2>Dandelya</h2><p>$text</p></body></html>"
-                    val bytes = page.toByteArray()
-                    runCatching {
-                        socket.getOutputStream().apply {
-                            write("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: ${bytes.size}\r\nConnection: close\r\n\r\n".toByteArray())
-                            write(bytes)
-                            flush()
+        val handler = Handler(Looper.getMainLooper())
+        Thread(
+            {
+                var result: Boolean? = null
+                try {
+                    while (true) {
+                        val client = try { server.accept() } catch (_: IOException) { null } ?: break
+                        client.use { socket ->
+                            socket.soTimeout = 10_000
+                            val line = runCatching { socket.getInputStream().bufferedReader().readLine() }.getOrNull().orEmpty()
+                            val target = line.substringAfter(" ").substringBefore(" ")
+                            val code = android.net.Uri.parse("http://127.0.0.1$target").getQueryParameter("code")
+                            val text = if (code != null) "Connexion réussie. Tu peux revenir à Dandelya." else "Connexion annulée."
+                            val page = "<html><head><meta charset=utf-8><meta name=viewport content='width=device-width'></head><body style='background:#070707;color:#fafafa;font-family:sans-serif;text-align:center;padding:60px 20px'><h2>Dandelya</h2><p>$text</p></body></html>"
+                            val bytes = page.toByteArray()
+                            runCatching {
+                                socket.getOutputStream().apply {
+                                    write("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: ${bytes.size}\r\nConnection: close\r\n\r\n".toByteArray())
+                                    write(bytes)
+                                    flush()
+                                }
+                            }
+                            if (target.startsWith("/login")) {
+                                result = code != null && runCatching { spotifyFinish(app, code) }.getOrDefault(false)
+                            }
                         }
+                        if (result != null) break
                     }
-                    if (target.startsWith("/login")) return code != null && spotifyFinish(context, code)
+                } finally {
+                    runCatching { server.close() }
+                    if (spotifyServer === server) spotifyServer = null
+                    val finalResult = result
+                    if (finalResult != null) handler.post { onResult(finalResult) }
                 }
-            }
-        } finally {
-            runCatching { server.close() }
-            if (spotifyServer === server) spotifyServer = null
+            },
+            "dandelya-spotify-callback",
+        ).apply {
+            isDaemon = true
+            start()
         }
+        return true
     }
 
-    /** Arrête d'attendre le retour du navigateur. */
-    fun spotifyBrowserStop() {
-        spotifyServer?.let { runCatching { it.close() } }
+    /** Arrête d'attendre le retour de la connexion Spotify. */
+    fun stopSpotifyListener() {
+        val previous = spotifyServer
         spotifyServer = null
+        previous?.let { runCatching { it.close() } }
     }
 
     fun spotifyFinish(
