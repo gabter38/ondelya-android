@@ -524,10 +524,7 @@ async function discordSheet(){const d=await native('discord');
  +(d.connected?`<div class="pk b" data-dc="toggle"><div class="t"><b>Afficher sur Discord</b><span>${d.on?'Activé':'Désactivé'}</span></div></div><div class="pk b" data-dc="out"><div class="t"><b>Se déconnecter de Discord</b></div></div>`
   :`<div class="play b" data-dc="login" style="justify-content:center">Se connecter à Discord</div>`))}
 document.addEventListener('click',async e=>{const t=e.target.closest('[data-dc]');if(!t)return;const k=t.dataset.dc;
- if(k==='login'){const r=await native('discordlogin');if(r.error){toast(r.error,6000);return}pclose();toast('Termine la connexion dans le navigateur, puis reviens ici');
-  const me=++dcPoll;const t0=Date.now();
-  while(dcPoll===me&&Date.now()-t0<600000){await new Promise(f=>setTimeout(f,2500));const d=await native('discord');if(d.connected){await native('discordtoggle',{on:true});toast('Discord connecté : '+(d.user||''));return}if(d.error){toast(d.error,8000);return}}
-  if(dcPoll===me)toast('Connexion à Discord expirée : réessaie',6000);return}
+ if(k==='login'){const r=await native('discordlogin');if(!r||r.error){toast((r&&r.error)||'Connexion à Discord annulée',8000);return}await native('discordtoggle',{on:true});const d=await native('discord');toast('Discord connecté'+(d.user?' : '+d.user:''));discordSheet();return}
  if(k==='toggle'){const d=await native('discord');await native('discordtoggle',{on:!d.on});discordSheet();return}
  if(k==='out'){await native('discordout');pclose();toast('Discord déconnecté')}});
 /* gestes des nouveaux boutons */

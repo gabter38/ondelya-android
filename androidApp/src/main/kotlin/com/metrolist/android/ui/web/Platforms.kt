@@ -179,6 +179,10 @@ object Platforms {
     @Volatile
     var spotifyPending: kotlinx.coroutines.CompletableDeferred<Boolean>? = null
 
+    /** La connexion Discord en cours : l'écran de connexion intégré complète ce résultat à la fin. */
+    @Volatile
+    var discordPending: kotlinx.coroutines.CompletableDeferred<Boolean>? = null
+
     /** Le serveur de retour de la connexion Spotify (WebView et navigateur), sur le port 8989. */
     @Volatile
     private var spotifyServer: ServerSocket? = null

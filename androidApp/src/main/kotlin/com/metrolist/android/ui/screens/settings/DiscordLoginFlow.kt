@@ -38,14 +38,13 @@ object DiscordLoginFlow {
     fun handleCallback(intent: Intent): Boolean {
         val data = intent.data ?: return false
         if (data.scheme != "metrolist-auth" || data.host != "discord") return false
-        val session = sessions.pending()
-        if (session == null) {
-            DiscordRpcManager.setError("discord_error_timeout")
-            return true
-        }
+        val session = sessions.pending() ?: return true
         val redirect = session.redirectUri.toUri()
         if (data.scheme != redirect.scheme || data.authority != redirect.authority || data.path != redirect.path) return true
-        if (data.getQueryParameter("state") != session.state) return true
+        if (data.getQueryParameter("state") != session.state) {
+            DiscordRpcManager.setError("discord_error_token_exchange_failed", "state_mismatch")
+            return true
+        }
         clear()
         if (data.getQueryParameter("error") != null) {
             DiscordRpcManager.setError("discord_error_denied")

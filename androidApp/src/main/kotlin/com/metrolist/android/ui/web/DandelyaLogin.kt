@@ -11,7 +11,9 @@
 package com.metrolist.android.ui.web
 
 import android.annotation.SuppressLint
+import android.content.Intent
 import android.graphics.Color
+import android.net.Uri
 import android.webkit.CookieManager
 import android.webkit.WebSettings
 import android.webkit.WebView
@@ -30,6 +32,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,9 +42,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.metrolist.android.ui.screens.settings.DiscordLoginFlow
 import com.metrolist.shared.auth.AuthManager
 import com.metrolist.shared.auth.hasSupportedYouTubeAuthCookie
+import com.metrolist.shared.discord.DiscordRpcManager
+import com.metrolist.shared.discord.DiscordTokenStore
 import com.metrolist.shared.state.GlobalInnerTube
+import com.metrolist.shared.state.GlobalYouTube
 import com.metrolist.shared.state.SongLikeState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -78,13 +85,15 @@ fun DandelyaLogin(
     val auth = remember { AuthManager() }
     var busy by remember { mutableStateOf(false) }
     var view by remember { mutableStateOf<WebView?>(null) }
-    var message by remember { mutableStateOf(if (mode == "spotify") "Connecte-toi à Spotify" else if (mode == "deezer") "Connecte-toi à Deezer" else "Connecte-toi avec ton compte Google") }
+    var message by remember { mutableStateOf(if (mode == "spotify") "Connecte-toi à Spotify" else if (mode == "deezer") "Connecte-toi à Deezer" else if (mode == "discord") "Connecte-toi à Discord" else "Connecte-toi avec ton compte Google") }
     val context = androidx.compose.ui.platform.LocalContext.current
     val appContext = context.applicationContext
     var progress by remember { mutableStateOf(0) }
     var blank by remember { mutableStateOf(false) }
     var browser by remember { mutableStateOf(false) }
     var listening by remember { mutableStateOf(mode != "spotify") }
+    var discordUrl by remember { mutableStateOf("") }
+    var discordBrowser by remember { mutableStateOf(false) }
 
     BackHandler { onDone(false) }
 
@@ -108,6 +117,52 @@ fun DandelyaLogin(
         if (!started) {
             browser = false
             message = "Le serveur de connexion local (port 8989) n'a pas pu démarrer"
+        }
+    }
+
+    // Discord : la session OAuth est créée avant de charger la page dans la WebView ; le retour
+    // metrolist-auth://discord/callback est intercepté dans l'appli, sans passer par le navigateur.
+    LaunchedEffect(mode) {
+        if (mode != "discord") return@LaunchedEffect
+        DiscordTokenStore.init(appContext)
+        DiscordRpcManager.init(GlobalYouTube.client)
+        DiscordRpcManager.clearLastError()
+        val session = DiscordRpcManager.auth.createSession()
+        DiscordLoginFlow.start(session)
+        discordUrl = session.authorizeUrl
+    }
+
+    // Attend la fin de la connexion Discord (WebView ou navigateur) : jeton enregistré ou erreur.
+    LaunchedEffect(mode) {
+        if (mode != "discord") return@LaunchedEffect
+        val started = System.currentTimeMillis()
+        while (System.currentTimeMillis() - started < 10 * 60_000L) {
+            delay(700)
+            if (!DiscordTokenStore.retrieve().isNullOrBlank()) {
+                busy = false
+                message = "Connexion réussie"
+                onDone(true)
+                return@LaunchedEffect
+            }
+            if (DiscordRpcManager.lastError.value != null) {
+                busy = false
+                onDone(false)
+                return@LaunchedEffect
+            }
+        }
+        onDone(false)
+    }
+
+    // Discord, secours : la page de connexion s'ouvre dans le navigateur du téléphone.
+    fun openBrowserDiscord() {
+        if (mode != "discord" || discordBrowser || discordUrl.isBlank()) return
+        discordBrowser = true
+        message = "Connecte-toi dans le navigateur, puis reviens ici"
+        runCatching {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(discordUrl)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }.onFailure {
+            discordBrowser = false
+            message = "Aucun navigateur trouvé sur ce téléphone"
         }
     }
 
@@ -145,6 +200,10 @@ fun DandelyaLogin(
                 message = "La page Spotify ne s'affiche pas"
             }
         }
+    }
+
+    LaunchedEffect(view, discordUrl) {
+        if (mode == "discord" && discordUrl.isNotBlank()) view?.loadUrl(discordUrl)
     }
 
     // Cherche la session jusqu'à ce que la page ait publié sa configuration, puis l'enregistre.
@@ -230,7 +289,8 @@ fun DandelyaLogin(
             Text(message, color = ComposeColor(0xFFFAFAFA), modifier = Modifier.padding(start = 8.dp))
             Row {
                 if (mode == "spotify") TextButton(onClick = { openBrowser() }, enabled = !busy && !browser) { Text("Navigateur", color = ComposeColor(0xFFFAFAFA)) }
-                if (mode != "spotify") TextButton(onClick = { if (mode == "deezer") finishDeezer(true) else view?.let(::finish) }, enabled = !busy) { Text("Terminé", color = ComposeColor(0xFFFAFAFA)) }
+                if (mode == "discord") TextButton(onClick = { openBrowserDiscord() }, enabled = !busy && !discordBrowser) { Text("Navigateur", color = ComposeColor(0xFFFAFAFA)) }
+                if (mode != "spotify" && mode != "discord") TextButton(onClick = { if (mode == "deezer") finishDeezer(true) else view?.let(::finish) }, enabled = !busy) { Text("Terminé", color = ComposeColor(0xFFFAFAFA)) }
                 TextButton(onClick = { onDone(false) }) { Text("Annuler", color = ComposeColor(0xFFFAFAFA)) }
             }
         }
@@ -241,14 +301,25 @@ fun DandelyaLogin(
                 color = ComposeColor(0xFF1DB954),
             )
         }
-        if (blank || browser) {
-            Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    if (browser) "La page de Spotify est ouverte dans ton navigateur. Connecte-toi, puis reviens dans Dandelya : la connexion se termine toute seule."
-                    else "Ton téléphone n'arrive pas à afficher la page de Spotify ici. Connecte-toi plutôt dans ton navigateur.",
-                    color = ComposeColor(0xFFB3A79E),
-                )
-                if (!browser) TextButton(onClick = { openBrowser() }) { Text("Ouvrir dans le navigateur", color = ComposeColor(0xFF1DB954)) }
+        if (blank || browser || discordBrowser) {
+            if (mode == "discord") {
+                Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        if (discordBrowser) "La page Discord est ouverte dans ton navigateur. Connecte-toi, puis reviens dans Dandelya : la connexion se termine toute seule."
+                        else "La page Discord ne s'affiche pas ici. Connecte-toi plutôt dans ton navigateur.",
+                        color = ComposeColor(0xFFB3A79E),
+                    )
+                    if (!discordBrowser) TextButton(onClick = { openBrowserDiscord() }) { Text("Ouvrir dans le navigateur", color = ComposeColor(0xFF1DB954)) }
+                }
+            } else {
+                Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        if (browser) "La page de Spotify est ouverte dans ton navigateur. Connecte-toi, puis reviens dans Dandelya : la connexion se termine toute seule."
+                        else "Ton téléphone n'arrive pas à afficher la page de Spotify ici. Connecte-toi plutôt dans ton navigateur.",
+                        color = ComposeColor(0xFFB3A79E),
+                    )
+                    if (!browser) TextButton(onClick = { openBrowser() }) { Text("Ouvrir dans le navigateur", color = ComposeColor(0xFF1DB954)) }
+                }
             }
         }
         AndroidView(
@@ -281,6 +352,12 @@ fun DandelyaLogin(
                                 web: WebView,
                                 request: android.webkit.WebResourceRequest,
                             ): Boolean {
+                                if (mode == "discord" && request.url.toString().startsWith("metrolist-auth://discord/callback")) {
+                                    message = "Connexion en cours…"
+                                    busy = true
+                                    DiscordLoginFlow.handleCallback(Intent(Intent.ACTION_VIEW, request.url))
+                                    return true
+                                }
                                 if (mode == "spotify" && request.url.toString().startsWith(Platforms.SPOTIFY_REDIRECT)) {
                                     val code = request.url.getQueryParameter("code")
                                     if (code == null) {
@@ -306,6 +383,10 @@ fun DandelyaLogin(
                                     blank = true
                                     message = "La page Spotify n'a pas pu s'ouvrir"
                                 }
+                                if (mode == "discord" && request.isForMainFrame && !discordBrowser) {
+                                    blank = true
+                                    message = "La page Discord ne s'affiche pas"
+                                }
                             }
 
                             override fun onPageFinished(
@@ -320,7 +401,12 @@ fun DandelyaLogin(
                             }
                         }
                     view = this
-                    loadUrl(if (mode == "spotify") Platforms.spotifyUrl(appContext) else if (mode == "deezer") "https://www.deezer.com/login" else LOGIN_URL)
+                    when (mode) {
+                        "spotify" -> loadUrl(Platforms.spotifyUrl(appContext))
+                        "deezer" -> loadUrl("https://www.deezer.com/login")
+                        "discord" -> Unit
+                        else -> loadUrl(LOGIN_URL)
+                    }
                 }
             },
         )

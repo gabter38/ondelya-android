@@ -23,7 +23,6 @@ import com.metrolist.shared.auth.AuthManager
 import com.metrolist.shared.discord.DiscordErrorInfo
 import com.metrolist.shared.discord.DiscordRpcManager
 import com.metrolist.shared.discord.DiscordTokenStore
-import com.metrolist.shared.discord.openDiscordUrl
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.state.GlobalYouTube
 import com.metrolist.android.BuildConfig
@@ -63,11 +62,12 @@ import com.metrolist.shared.model.YTItem
 import com.metrolist.shared.repository.LyricsRepository
 import com.metrolist.shared.state.GlobalYouTubeRepository
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 import org.koin.mp.KoinPlatform
@@ -387,22 +387,23 @@ private class DandelyaBridge(
             }
 
             "discordlogin" -> {
-                // Discord is only set up once presence is on, and signing in comes before that.
+                // La connexion s'ouvre dans l'écran intégré (WebView) ; on attend qu'il se ferme.
                 DiscordTokenStore.init(view.context.applicationContext)
                 DiscordRpcManager.init(GlobalYouTube.client)
                 DiscordRpcManager.clearLastError()
-                val session = DiscordRpcManager.auth.createSession()
-                DiscordLoginFlow.start(session)
-                val opened =
-                    withContext(Dispatchers.Main) {
-                        runCatching { view.context.openDiscordUrl(session.authorizeUrl) }
-                    }
-                if (opened.isFailure) {
-                    DiscordLoginFlow.clear()
-                    DiscordRpcManager.setError("discord_error_no_browser")
-                    JSONObject().put("error", "Impossible d'ouvrir le navigateur pour Discord")
-                } else {
+                val pending = CompletableDeferred<Boolean>()
+                Platforms.discordPending?.complete(false)
+                Platforms.discordPending = pending
+                view.post { onLogin("discord") }
+                val ok = withTimeoutOrNull(10 * 60_000L) { pending.await() } ?: false
+                if (Platforms.discordPending === pending) Platforms.discordPending = null
+                DiscordLoginFlow.clear()
+                val error = discordErrorMessage(DiscordRpcManager.lastError.value)
+                DiscordRpcManager.clearLastError()
+                if (ok) {
                     JSONObject().put("ok", true)
+                } else {
+                    JSONObject().put("error", error.ifBlank { "Connexion à Discord annulée" })
                 }
             }
 
@@ -854,6 +855,8 @@ private fun discordErrorMessage(error: DiscordErrorInfo?): String =
                     "Le code de connexion Discord a expiré ou a déjà servi, réessaie"
                 error.message.contains("invalid_scope", ignoreCase = true) ->
                     "Discord refuse l'autorisation : active Discord Social SDK dans le portail développeur Discord"
+                error.message.contains("state_mismatch", ignoreCase = true) ->
+                    "La connexion à Discord a été remplacée par une autre tentative, réessaie"
                 error.message.contains("redirect", ignoreCase = true) ->
                     "Discord refuse l'adresse de retour : ajoute metrolist-auth://discord/callback dans OAuth2 > Redirects"
                 error.message.contains("resolve host", ignoreCase = true) ||

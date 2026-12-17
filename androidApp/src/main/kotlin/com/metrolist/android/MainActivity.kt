@@ -356,6 +356,8 @@ class MainActivity : ComponentActivity() {
                                             com.metrolist.android.ui.web.Platforms.stopSpotifyListener()
                                             com.metrolist.android.ui.web.SpotifyCallbackService.stop(this@MainActivity)
                                             com.metrolist.android.ui.web.Platforms.spotifyPending?.complete(ok)
+                                        } else if (loginMode == "discord") {
+                                            com.metrolist.android.ui.web.Platforms.discordPending?.complete(ok)
                                         } else if (ok) {
                                             loginTick += 1
                                         }
