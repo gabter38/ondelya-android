@@ -299,9 +299,36 @@ private class DandelyaBridge(
                         .map { k -> songFrom(list.getJSONObject(k)) }
                         .filter { it.id.isNotBlank() }
                         .distinctBy { it.id }
-                val manager = KoinPlatform.getKoin().get<SongDownloadManager>()
-                val queued = if (songs.isEmpty()) 0 else manager.downloadAll(songs)
-                JSONObject().put("queued", queued).put("total", songs.size)
+                val koin = KoinPlatform.getKoin()
+                val manager = koin.get<SongDownloadManager>()
+                val db = koin.get<MusicDatabase>()
+                val downloaded = db.dao().cachedAudioIdsByKind(KIND_DOWNLOAD).first().toSet()
+                val missing = songs.filter { it.id !in downloaded }
+                val already = songs.size - missing.size
+                if (missing.isEmpty()) {
+                    JSONObject().put("queued", 0).put("total", songs.size).put("already", already).put("pending", 0)
+                } else {
+                    val queued = manager.downloadAll(missing)
+                    val pendingIds =
+                        manager.requests.value
+                            .filter {
+                                it.state == DownloadQueueState.QUEUED ||
+                                    it.state == DownloadQueueState.RUNNING ||
+                                    it.state == DownloadQueueState.PAUSED
+                            }
+                            .map { it.song.id }
+                            .toSet()
+                    val pending = missing.count { it.id in pendingIds }
+                    if (queued == 0 && pending == 0) {
+                        JSONObject().put("error", "Le téléchargement n'a pas pu démarrer")
+                    } else {
+                        JSONObject()
+                            .put("queued", queued)
+                            .put("total", songs.size)
+                            .put("already", already)
+                            .put("pending", pending)
+                    }
+                }
             }
 
             "downloaded" -> {

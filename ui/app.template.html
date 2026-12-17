@@ -206,7 +206,7 @@ window.__resolve=(id,json)=>{const f=waiting[id];delete waiting[id];f&&f(JSON.pa
 const MOCK=(name,a)=>{const it=(k,t,s)=>({t:'song',id:'m'+k,title:t,sub:s,artist:s,img:'',dur:210000});
  if(name==='queue')return{current:1,items:[it(1,'Dans une autre vie','Tibz'),it(2,'Minuit','Tibz'),it(3,'Le métro','Tibz'),it(4,'Loup solitaire','Tibz'),it(5,'Chauffeur','Tibz'),it(6,'Nuit blanche','Tibz')].map((x,i)=>({...x,key:100+i,added:i===3}))};
  if(name==='qadd')return{added:(a.songs||[]).length,skipped:0};
- if(name==='download')return{queued:(a.songs||[]).length,total:(a.songs||[]).length};
+ if(name==='download')return{queued:(a.songs||[]).length,total:(a.songs||[]).length,already:0,pending:0};
  if(name==='downloaded')return{items:[],queue:[]};
  if(name==='dlremove'||name==='dlact')return{};
  if(['qmove','qremove','qjump','share','sleep'].includes(name))return{};
@@ -308,7 +308,7 @@ async function render(){
     <div class="actions rise" ${rise(1)}><div class="play b" data-playall="0">${I('play-filled')}Lire</div><div class="sq b" data-playall="1">${I('shuffle')}</div><div class="sq b" data-pa="dl">${I('download')}</div>${loc&&!r.pl.special?`<div class="sq b" data-pa="rename">${I('pencil')}</div><div class="sq b" data-pa="delete">${I('trash-2')}</div>`:''}</div>
     <div class="th"><span class="n">#</span><span style="flex:1">Titre</span>Durée</div>`+lists.pl.map((x,k)=>`<div class="tr b tap rise ${x.id===S.id?'on':''}" ${rise(k)} data-play="${k}"><span class="n">${k+1}</span><div class="cv" ${img(x.img)}></div><div class="t"><b>${esc(x.title)}</b><span>${esc(x.sub)}</span></div><span class="d">${x.dur?fmt(durMs(x.dur)):''}</span></div>`).join('')}
   else if(cur.v==='downloads'){
-    const paint=async()=>{const r=await native('downloaded');if(dlMe!==dlTok||stack[stack.length-1].v!=='downloads')return;lists.dl=r.items||[];ctx=lists.dl;el.innerHTML=dlHTML(r);if((r.queue||[]).length)dlTimer=setTimeout(paint,1500)};
+    const paint=async()=>{const r=await native('downloaded');if(dlMe!==dlTok||stack[stack.length-1].v!=='downloads')return;if(r.error){el.innerHTML=`<h1 class="rise">Téléchargements</h1><div class="empty">${esc(r.error)}</div>`;return}lists.dl=r.items||[];ctx=lists.dl;el.innerHTML=dlHTML(r);if((r.queue||[]).length)dlTimer=setTimeout(paint,1500)};
     await paint()}
 }
 const go=(v,p={})=>{dir='push';stack.push({v,...p});render()};
@@ -504,7 +504,11 @@ async function selDo(k){const arr=[...SEL.map.values()];
  if(k==='next'||k==='queue'){const r=await native('qadd',{songs:arr,next:k==='next'});
   if(r.error)toast(r.error);else toast(r.added+(r.added>1?' titres ajoutés':' titre ajouté')+(k==='next'?' en lecture suivante':' à la file')+(r.skipped?' · '+r.skipped+' ignoré(s), 10 maximum':''));selClear();return}
  if(k==='like'){const all=arr.every(s=>isLiked(s.id));arr.forEach(s=>{if(all===isLiked(s.id))toggleLike(s,true)});toast(all?'Retirés des titres likés':'Ajoutés aux titres likés');selClear();if(stack[stack.length-1].v==='playlist')render();return}
- if(k==='dl'){const r=await native('download',{songs:arr});toast(r.queued>0?r.queued+(r.queued>1?' titres ajoutés aux téléchargements':' titre ajouté aux téléchargements'):'Déjà téléchargé');selClear();return}
+ if(k==='dl'){const r=await native('download',{songs:arr});
+  if(!r||r.error)toast((r&&r.error)||"Le téléchargement n'a pas pu démarrer",5000);
+  else if(r.queued>0)toast(r.queued+(r.queued>1?' titres ajoutés aux téléchargements':' titre ajouté aux téléchargements'));
+  else if(r.pending>0)toast('Déjà en téléchargement');
+  else toast('Déjà téléchargé');selClear();return}
  if(k==='pl'){selClear();pickPlaylist(arr);return}
  if(k==='share'){native('share',{id:arr[0].id,title:arr[0].title,artist:arr[0].artist||arr[0].sub});selClear();return}
  if(k==='rm'){const c=localCtx();if(!c)return;plRemove(c.pid,arr.map(s=>s.id));toast(arr.length+(arr.length>1?' titres retirés':' titre retiré'));selClear();render()}}
@@ -563,7 +567,11 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-like
   plAdd(d.pk,pkSongs);const p=plGet(d.pk);pclose();toast(pkSongs.length+(pkSongs.length>1?' titres ajoutés à ':' titre ajouté à ')+(p?p.title:''));if(stack[stack.length-1].v==='library')render();return}
  if(t.id==='pk-go'){const n=($('#pk-name').value||'').trim()||'Ma playlist';const p=plCreate(n,pkSongs);pclose();toast('Playlist « '+p.title+' » créée');if(stack[stack.length-1].v==='library')render();return}
  if(d.pa==='dl'){const songs=(ctx||[]).filter(x=>x.t==='song');if(!songs.length){toast('Aucun titre à télécharger');return}
-  const r=await native('download',{songs});toast(r.queued>0?`${r.queued} titre${r.queued>1?'s':''} en téléchargement`:'Tous les titres sont déjà téléchargés');return}
+  const r=await native('download',{songs});
+  if(!r||r.error)toast((r&&r.error)||"Le téléchargement n'a pas pu démarrer",5000);
+  else if(r.queued>0)toast(`${r.queued} titre${r.queued>1?'s':''} en téléchargement`);
+  else if(r.pending>0)toast('Titres déjà en téléchargement');
+  else toast('Tous les titres sont déjà téléchargés');return}
  if(d.pa==='rename'){const c=localCtx();if(!c)return;const p=plGet(c.pid);nameSheet('Renommer la playlist',p?p.title:'','pa-go','Enregistrer');return}
  if(t.id==='pa-go'){const c=localCtx();if(!c)return;const a=plAll();const p=a.find(x=>x.id===c.pid);const n=($('#pk-name').value||'').trim();if(p&&n){p.title=n;store.set('pl',a);c.title=n}pclose();render();return}
  if(d.pa==='delete'){psheet(`<h2 style="margin:0 0 8px">Supprimer cette playlist ?</h2><div style="color:#919191;margin-bottom:14px">Les titres ne sont pas supprimés de YouTube Music.</div><div class="play b" id="pa-del" style="justify-content:center;background:#b91c1c;color:#fff">Supprimer</div>`);return}
@@ -597,7 +605,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-pp],[data-
  if(t.id==='savepl'){const cur=stack[stack.length-1];if(cur.result){const all=store.get('pl')||[];all.unshift({title:cur.result.title,items:cur.result.items});store.set('pl',all);toast('Playlist enregistrée dans ta bibliothèque')}return}
  if(t.id==='open'||t.id==='mini'){full(true);tab('main');return}
  if(t.id==='closef'){full(false);return}
- if(t.id==='fdl'){if(!S.id)return;native('download',{songs:[{t:'song',id:S.id,title:S.title,artist:S.artist,img:S.img,dur:S.dur}]}).then(r=>toast(r.queued>0?'Titre en téléchargement':'Déjà téléchargé'));return}
+ if(t.id==='fdl'){if(!S.id)return;native('download',{songs:[{t:'song',id:S.id,title:S.title,artist:S.artist,img:S.img,dur:S.dur}]}).then(r=>{if(!r||r.error)toast((r&&r.error)||"Le téléchargement n'a pas pu démarrer",5000);else if(r.queued>0)toast('Titre en téléchargement');else if(r.pending>0)toast('Déjà en téléchargement');else toast('Déjà téléchargé')});return}
  if(t.dataset.dlrm){const id=t.dataset.dlrm;native('dlremove',{id}).then(()=>{toast('Téléchargement supprimé');if(stack[stack.length-1].v==='downloads')render()});return}
  if(t.dataset.dlact){native('dlact',{a:t.dataset.dlact}).then(()=>{if(stack[stack.length-1].v==='downloads')render()});return}
  if(t.dataset.tab){tab(t.dataset.tab);return}
