@@ -180,12 +180,12 @@ h1{font-size:22px;font-weight:700;margin-bottom:12px;display:flex;justify-conten
 <div id="full"><div class="glow" id="fglow"></div><div class="tint"></div><span class="b" id="closef">__ICON:minimize__</span>
   <div class="fs" id="f-main"><div class="p1"><div><div id="big"></div><h2 id="ft"></h2><p class="a" id="fa"></p>
     <div class="prog"><span id="fp">0:00</span><div class="seek" id="fseek"><div class="line" id="fline"><i></i></div></div><span id="fd">0:00</span></div>
-    <div class="ctl"><span class="b" data-a="shuffle">__ICON:shuffle__</span><span class="b" data-a="prev">__ICON:skip-back__</span><span class="b" data-a="toggle" id="ftog">__ICON:play-filled__</span><span class="b" data-a="next">__ICON:skip-forward__</span><span class="b" data-a="repeat">__ICON:repeat__</span></div><div class="acts"><span class="b" id="alike" data-like="1">__ICON:heart__</span><span class="b" data-queue="1">__ICON:list-music__</span><span class="b" data-sleep="1">__ICON:moon__</span><span class="b" data-share="1">__ICON:external-link__</span></div></div><div class="hint">Fais défiler pour en savoir plus</div></div><div id="info"></div></div>
+    <div class="ctl"><span class="b" data-a="shuffle">__ICON:shuffle__</span><span class="b" data-a="prev">__ICON:skip-back__</span><span class="b" data-a="toggle" id="ftog">__ICON:play-filled__</span><span class="b" data-a="next">__ICON:skip-forward__</span><span class="b" data-a="repeat">__ICON:repeat__</span></div><div class="acts"><span class="b" id="fdl"></span><span class="b" id="alike" data-like="1">__ICON:heart__</span><span class="b" data-queue="1">__ICON:list-music__</span><span class="b" data-sleep="1">__ICON:moon__</span><span class="b" data-share="1">__ICON:external-link__</span></div></div><div class="hint">Fais défiler pour en savoir plus</div></div><div id="info"></div></div>
   <div class="fs off" id="f-lyr" style="padding:0"><div id="lyr"><div class="sheet" id="sheet"></div></div></div>
   <div class="seg"><div class="b on" data-tab="main">__ICON:disc-3__</div><div class="b" data-tab="lyr">__ICON:mic-vocal__</div></div></div>
 <div id="selbar"><div class="top"><b id="selcount">0 sélectionné</b><span data-sel="all">Tout sélectionner</span></div><div class="row2">
  <div class="a b" data-sel="play">__ICON:play-filled__Lire</div><div class="a b" data-sel="next">__ICON:list-start__Ensuite</div><div class="a b" data-sel="queue">__ICON:list-end__File</div>
- <div class="a b" data-sel="pl">__ICON:list-plus__Playlist</div><div class="a b" data-sel="like">__ICON:heart__J'aime</div><div class="a b" id="sel-share" data-sel="share">__ICON:external-link__Partager</div>
+ <div class="a b" data-sel="pl">__ICON:list-plus__Playlist</div><div class="a b" data-sel="like">__ICON:heart__J'aime</div><div class="a b" data-sel="dl" id="sel-dl"></div><div class="a b" id="sel-share" data-sel="share">__ICON:external-link__Partager</div>
  <div class="a b" id="sel-rm" data-sel="rm">__ICON:trash-2__Retirer</div><div class="a b" data-sel="x">__ICON:x__Annuler</div></div></div>
 <div id="qscrim"></div><div id="qsheet"><div class="grab"></div><div class="qh"><div><h3>File d'attente</h3><small id="qcount"></small></div><span class="b" id="qclose" style="padding:8px">__ICON:x__</span></div><div id="qlist"></div></div>
 <div id="updscrim"></div><div id="upd"><div class="grab"></div><h3 id="uh"></h3><div class="notes" id="un"></div><div class="bar" id="ub"><i></i></div><div class="btns" id="ubt"></div></div>
@@ -199,12 +199,16 @@ const fmt=ms=>{ms=Math.max(0,Math.round(ms/1000));return Math.floor(ms/60)+':'+S
 const durMs=d=>!d?0:(d<100000?d*1000:d);
 const img=u=>u?`style="background-image:url('${esc(u)}')"`:'';
 const rise=k=>`style="--i:${Math.min(k,14)}"`;
+$('#sel-dl').innerHTML=I('download')+'Télécharger';$('#fdl').innerHTML=I('download');
 /* ---------- passerelle Android (ou données d'essai dans un navigateur) ---------- */
 let seq=0;const waiting={};
 window.__resolve=(id,json)=>{const f=waiting[id];delete waiting[id];f&&f(JSON.parse(json))};
 const MOCK=(name,a)=>{const it=(k,t,s)=>({t:'song',id:'m'+k,title:t,sub:s,artist:s,img:'',dur:210000});
  if(name==='queue')return{current:1,items:[it(1,'Dans une autre vie','Tibz'),it(2,'Minuit','Tibz'),it(3,'Le métro','Tibz'),it(4,'Loup solitaire','Tibz'),it(5,'Chauffeur','Tibz'),it(6,'Nuit blanche','Tibz')].map((x,i)=>({...x,key:100+i,added:i===3}))};
  if(name==='qadd')return{added:(a.songs||[]).length,skipped:0};
+ if(name==='download')return{queued:(a.songs||[]).length,total:(a.songs||[]).length};
+ if(name==='downloaded')return{items:[],queue:[]};
+ if(name==='dlremove'||name==='dlact')return{};
  if(['qmove','qremove','qjump','share','sleep'].includes(name))return{};
  if(name==='songinfo')return{artist:{name:'Tibz',img:'',bio:'Tibz, de son vrai nom Tibo, est un rappeur et chanteur français né en 1998. Il se fait connaître sur les réseaux avec des titres mélodiques avant de sortir ses premiers projets.',id:'UC1'},top:[it(1,'Dans une autre vie','Tibz'),it(2,'Minuit','Tibz'),it(3,'Le métro','Tibz')],album:{title:'Nuits blanches',year:'2024',img:'',items:[it(1,'Dans une autre vie','Tibz'),it(4,'Loup solitaire','Tibz'),it(5,'Chauffeur','Tibz')]},albums:[{t:'album',id:'a1',title:'Nuits blanches',sub:'Album · 2024',img:''},{t:'album',id:'a2',title:'Rue',sub:'EP · 2022',img:''}]};
  const songs=['I Need Your Love','Stole the Show','Physical','Control','Adventure of a Lifetime','Love Again'].map((t,k)=>it(k,t,['Calvin Harris','Kygo','Dua Lipa','Zoe Wees','Coldplay','Dua Lipa'][k]));
@@ -229,8 +233,18 @@ const lists={};
 const skeleton=()=>`<div class="skel"></div>`.repeat(6);
 const TOPS=['Top général','Top Pop','Top Livres audio','Top Rap/Hip Hop','Top Rock','Top Dance','Top R&B','Top Alternative','Top Electro','Top Folk','Top Reggae','Top Jazz','Top Chanson française','Top Country'];
 const isLink=t=>/^https?:\/\//i.test(t.trim());
+let dlTok=0,dlTimer=null;
+function dlHTML(r){const q=r.queue||[],items=r.items||[];const st={QUEUED:'En attente',RUNNING:'En cours',PAUSED:'En pause',FAILED:'Échec'};
+ let h=`<h1 class="rise">Téléchargements</h1>`;
+ if(q.length){
+  h+=`<div class="label">En cours · ${q.length}</div><div class="box rise">`+q.map(x=>{const pct=x.total>0?Math.min(100,Math.round(x.done*100/x.total)):0;return `<div class="row"><div class="t"><b>${esc(x.title)}</b><span>${st[x.state]||x.state}${x.state==='RUNNING'&&pct?' · '+pct+'%':''}</span></div></div>`}).join('')+`</div>`;
+  const run=q.some(x=>x.state==='RUNNING'||x.state==='QUEUED');
+  h+=`<div class="actions" style="margin:0 0 16px">`+(run?`<div class="sq b" data-dlact="pause">${I('pause')}</div>`:`<div class="sq b" data-dlact="resume">${I('play')}</div>`)+(q.some(x=>x.state==='FAILED')?`<div class="sq b" data-dlact="retry">${I('repeat')}</div>`:'')+`<div class="sq b" data-dlact="cancel">${I('x')}</div></div>`}
+ if(items.length)h+=`<div class="th"><span class="n">#</span><span style="flex:1">Titre</span></div>`+items.map((x,k)=>`<div class="tr b tap rise ${x.id===S.id?'on':''}" ${rise(k)} data-play="${k}"><span class="n">${k+1}</span><div class="cv" ${img(x.img)}></div><div class="t"><b>${esc(x.title)}</b><span>${esc(x.sub)}</span></div><span class="d b" data-dlrm="${esc(x.id)}">${I('trash-2')}</span></div>`).join('');
+ else if(!q.length)h+=`<div class="empty">Aucun téléchargement.<br>Sur une playlist, appuie sur ${I('download')} pour tout télécharger. Appuie longuement sur un titre pour choisir « Télécharger ».</div>`;
+ return h}
 async function render(){
-  const cur=stack[stack.length-1];const old=$('.view');const el=document.createElement('div');el.className='view '+dir;el.innerHTML=skeleton();
+  const cur=stack[stack.length-1];const old=$('.view');const el=document.createElement('div');el.className='view '+dir;el.innerHTML=skeleton();const dlMe=++dlTok;clearTimeout(dlTimer);
   /* Bloque les appuis pendant l'animation : un double appui ne doit pas atteindre un titre ou une playlist de la nouvelle vue. */
   el.style.pointerEvents='none';setTimeout(()=>{el.style.pointerEvents=''},420);
   $('#pane').appendChild(el);if(old){old.style.pointerEvents='none';old.style.transition='opacity 160ms';old.style.opacity='0';setTimeout(()=>old.remove(),170)}
@@ -291,8 +305,11 @@ async function render(){
     platInto(el)}
   else if(cur.v==='playlist'){const loc=cur.t==='local';const r=loc?plView(cur):await native('open',{t:cur.t,id:cur.id,title:cur.title});lists.pl=r.items||[];ctx=lists.pl;
     el.innerHTML=`<div class="head rise"><div class="cv" ${loc?plCv(r.pl)[0]:img(cur.img)}>${loc?plCv(r.pl)[1]:''}</div><div><small>${cur.t==='album'?'Album':'Playlist'}</small><h2>${esc(r.title||cur.title)}</h2><small>${lists.pl.length} titres</small></div></div>
-    <div class="actions rise" ${rise(1)}><div class="play b" data-playall="0">${I('play-filled')}Lire</div><div class="sq b" data-playall="1">${I('shuffle')}</div>${loc&&!r.pl.special?`<div class="sq b" data-pa="rename">${I('pencil')}</div><div class="sq b" data-pa="delete">${I('trash-2')}</div>`:''}</div>
+    <div class="actions rise" ${rise(1)}><div class="play b" data-playall="0">${I('play-filled')}Lire</div><div class="sq b" data-playall="1">${I('shuffle')}</div><div class="sq b" data-pa="dl">${I('download')}</div>${loc&&!r.pl.special?`<div class="sq b" data-pa="rename">${I('pencil')}</div><div class="sq b" data-pa="delete">${I('trash-2')}</div>`:''}</div>
     <div class="th"><span class="n">#</span><span style="flex:1">Titre</span>Durée</div>`+lists.pl.map((x,k)=>`<div class="tr b tap rise ${x.id===S.id?'on':''}" ${rise(k)} data-play="${k}"><span class="n">${k+1}</span><div class="cv" ${img(x.img)}></div><div class="t"><b>${esc(x.title)}</b><span>${esc(x.sub)}</span></div><span class="d">${x.dur?fmt(durMs(x.dur)):''}</span></div>`).join('')}
+  else if(cur.v==='downloads'){
+    const paint=async()=>{const r=await native('downloaded');if(dlMe!==dlTok||stack[stack.length-1].v!=='downloads')return;lists.dl=r.items||[];ctx=lists.dl;el.innerHTML=dlHTML(r);if((r.queue||[]).length)dlTimer=setTimeout(paint,1500)};
+    await paint()}
 }
 const go=(v,p={})=>{dir='push';stack.push({v,...p});render()};
 const platCache={};
@@ -418,7 +435,7 @@ function renderInfo(){const d=aboutData,el=$('#info');if(!el)return;let h='';
  el.innerHTML=h}
 /* ---------- tiroir et navigation ---------- */
 const NAV=[['home','house','Accueil'],['search','search','Recherche'],['recents','rotate-ccw-clock','Récents']];
-const LIB=[['titles','music','Titres'],['albums','disc-3','Albums'],['artists','user','Artistes'],['library','list-music','Playlists']];
+const LIB=[['titles','music','Titres'],['albums','disc-3','Albums'],['artists','user','Artistes'],['library','list-music','Playlists'],['downloads','download','Téléchargements']];
 let nvk=0;const navItem=([k,i,l])=>`<div class="nv b" data-go="${k}" style="--i:${nvk++}">${I(i)}${l}</div>`;
 $('#drawer').innerHTML=NAV.map(navItem).join('')+`<div class="sec">Bibliothèque</div>`+LIB.map(navItem).join('')+`<div class="sec">Compte</div><div class="nv b" data-go="account" style="--i:${nvk++}">${I('circle-user-round')}Compte</div>`;
 $('#nav').insertAdjacentHTML('beforeend',[NAV[0],NAV[1],['library','list-music','Bibliothèque']].map(([k,i,l])=>`<div class="it b" data-go="${k}">${I(i)}${l}</div>`).join(''));
@@ -487,6 +504,7 @@ async function selDo(k){const arr=[...SEL.map.values()];
  if(k==='next'||k==='queue'){const r=await native('qadd',{songs:arr,next:k==='next'});
   if(r.error)toast(r.error);else toast(r.added+(r.added>1?' titres ajoutés':' titre ajouté')+(k==='next'?' en lecture suivante':' à la file')+(r.skipped?' · '+r.skipped+' ignoré(s), 10 maximum':''));selClear();return}
  if(k==='like'){const all=arr.every(s=>isLiked(s.id));arr.forEach(s=>{if(all===isLiked(s.id))toggleLike(s,true)});toast(all?'Retirés des titres likés':'Ajoutés aux titres likés');selClear();if(stack[stack.length-1].v==='playlist')render();return}
+ if(k==='dl'){const r=await native('download',{songs:arr});toast(r.queued>0?r.queued+(r.queued>1?' titres ajoutés aux téléchargements':' titre ajouté aux téléchargements'):'Déjà téléchargé');selClear();return}
  if(k==='pl'){selClear();pickPlaylist(arr);return}
  if(k==='share'){native('share',{id:arr[0].id,title:arr[0].title,artist:arr[0].artist||arr[0].sub});selClear();return}
  if(k==='rm'){const c=localCtx();if(!c)return;plRemove(c.pid,arr.map(s=>s.id));toast(arr.length+(arr.length>1?' titres retirés':' titre retiré'));selClear();render()}}
@@ -544,6 +562,8 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-like
  if(d.pk){if(d.pk==='new'){nameSheet('Nouvelle playlist','','pk-go','Créer');return}
   plAdd(d.pk,pkSongs);const p=plGet(d.pk);pclose();toast(pkSongs.length+(pkSongs.length>1?' titres ajoutés à ':' titre ajouté à ')+(p?p.title:''));if(stack[stack.length-1].v==='library')render();return}
  if(t.id==='pk-go'){const n=($('#pk-name').value||'').trim()||'Ma playlist';const p=plCreate(n,pkSongs);pclose();toast('Playlist « '+p.title+' » créée');if(stack[stack.length-1].v==='library')render();return}
+ if(d.pa==='dl'){const songs=(ctx||[]).filter(x=>x.t==='song');if(!songs.length){toast('Aucun titre à télécharger');return}
+  const r=await native('download',{songs});toast(r.queued>0?`${r.queued} titre${r.queued>1?'s':''} en téléchargement`:'Tous les titres sont déjà téléchargés');return}
  if(d.pa==='rename'){const c=localCtx();if(!c)return;const p=plGet(c.pid);nameSheet('Renommer la playlist',p?p.title:'','pa-go','Enregistrer');return}
  if(t.id==='pa-go'){const c=localCtx();if(!c)return;const a=plAll();const p=a.find(x=>x.id===c.pid);const n=($('#pk-name').value||'').trim();if(p&&n){p.title=n;store.set('pl',a);c.title=n}pclose();render();return}
  if(d.pa==='delete'){psheet(`<h2 style="margin:0 0 8px">Supprimer cette playlist ?</h2><div style="color:#919191;margin-bottom:14px">Les titres ne sont pas supprimés de YouTube Music.</div><div class="play b" id="pa-del" style="justify-content:center;background:#b91c1c;color:#fff">Supprimer</div>`);return}
@@ -551,7 +571,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-like
 });
 /* ---------- événements ---------- */
 document.addEventListener('pointerdown',e=>{const t=e.target.closest('.tap');if(!t)return;const r=t.getBoundingClientRect();t.style.setProperty('--x',(e.clientX-r.left)+'px');t.style.setProperty('--y',(e.clientY-r.top)+'px');t.classList.remove('go');void t.offsetWidth;t.classList.add('go')},{passive:true});
-document.addEventListener('click',e=>{const t=e.target.closest('[data-pp],[data-aplay],[data-art],[data-bio],[data-set],#pclose,[data-plat],[data-pl],#platout,#pf-go,#savepl,#login,#logout,[data-go],[data-open],[data-play],[data-playall],[data-a],[data-q],[data-tab],#menu,#back,#acct,#scrim,#open,#mini,#closef');if(!t)return;
+document.addEventListener('click',e=>{const t=e.target.closest('[data-pp],[data-aplay],[data-art],[data-bio],[data-set],#pclose,[data-plat],[data-pl],#platout,#pf-go,#savepl,#login,#logout,[data-go],[data-open],[data-play],[data-playall],[data-a],[data-q],[data-tab],#menu,#back,#acct,#scrim,#open,#mini,#closef,#fdl,[data-dlact],[data-dlrm]');if(!t)return;
  if(t.id==='menu'){$('#drawer').classList.add('on');$('#scrim').classList.add('on');return}
  if(t.id==='scrim'){shut();return}
  if(t.id==='back'){window.__back();return}
@@ -577,6 +597,9 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-pp],[data-
  if(t.id==='savepl'){const cur=stack[stack.length-1];if(cur.result){const all=store.get('pl')||[];all.unshift({title:cur.result.title,items:cur.result.items});store.set('pl',all);toast('Playlist enregistrée dans ta bibliothèque')}return}
  if(t.id==='open'||t.id==='mini'){full(true);tab('main');return}
  if(t.id==='closef'){full(false);return}
+ if(t.id==='fdl'){if(!S.id)return;native('download',{songs:[{t:'song',id:S.id,title:S.title,artist:S.artist,img:S.img,dur:S.dur}]}).then(r=>toast(r.queued>0?'Titre en téléchargement':'Déjà téléchargé'));return}
+ if(t.dataset.dlrm){const id=t.dataset.dlrm;native('dlremove',{id}).then(()=>{toast('Téléchargement supprimé');if(stack[stack.length-1].v==='downloads')render()});return}
+ if(t.dataset.dlact){native('dlact',{a:t.dataset.dlact}).then(()=>{if(stack[stack.length-1].v==='downloads')render()});return}
  if(t.dataset.tab){tab(t.dataset.tab);return}
  if(t.dataset.go){nav(t.dataset.go);return}
  if(t.dataset.q){dir='push';stack.push({v:'search',q:t.dataset.q});$('#qin').value=t.dataset.q;render();return}

@@ -52,7 +52,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
+import com.metrolist.android.playback.DownloadQueueState
 import com.metrolist.android.playback.PlayerConnection
+import com.metrolist.android.playback.SongDownloadManager
+import com.metrolist.shared.db.MusicDatabase
+import com.metrolist.shared.db.entities.KIND_DOWNLOAD
+import com.metrolist.shared.db.entities.toSongItem
 import com.metrolist.shared.model.AlbumItem
 import com.metrolist.shared.model.ArtistItem
 import com.metrolist.shared.model.ArtistTiny
@@ -66,6 +71,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
@@ -284,6 +290,67 @@ private class DandelyaBridge(
                     player?.playQueue(songs, start, args.optString("title").ifBlank { null }, finite = songs.size > 1, shuffleModeEnabled = shuffle)
                 }
                 JSONObject()
+            }
+
+            "download" -> {
+                val list = args.optJSONArray("songs") ?: JSONArray()
+                val songs =
+                    (0 until list.length())
+                        .map { k -> songFrom(list.getJSONObject(k)) }
+                        .filter { it.id.isNotBlank() }
+                        .distinctBy { it.id }
+                val manager = KoinPlatform.getKoin().get<SongDownloadManager>()
+                val queued = if (songs.isEmpty()) 0 else manager.downloadAll(songs)
+                JSONObject().put("queued", queued).put("total", songs.size)
+            }
+
+            "downloaded" -> {
+                val koin = KoinPlatform.getKoin()
+                val db = koin.get<MusicDatabase>()
+                val manager = koin.get<SongDownloadManager>()
+                val items = JSONArray()
+                db.dao().cachedAudioByKind(KIND_DOWNLOAD).first().forEach { entry ->
+                    items.put(entry.toSongItem(db.dao().getSongById(entry.songId)).toJson().put("dl", true))
+                }
+                val queue = JSONArray()
+                manager.requests.value
+                    .filter {
+                        it.state == DownloadQueueState.QUEUED ||
+                            it.state == DownloadQueueState.RUNNING ||
+                            it.state == DownloadQueueState.PAUSED ||
+                            it.state == DownloadQueueState.FAILED
+                    }
+                    .forEach { request ->
+                        queue.put(
+                            JSONObject()
+                                .put("id", request.song.id)
+                                .put("title", request.song.title)
+                                .put("state", request.state.name)
+                                .put("done", request.downloadedBytes)
+                                .put("total", request.totalBytes ?: 0L),
+                        )
+                    }
+                JSONObject().put("items", items).put("queue", queue)
+            }
+
+            "dlremove" -> {
+                val id = args.optString("id")
+                if (id.isNotBlank()) {
+                    val manager = KoinPlatform.getKoin().get<SongDownloadManager>()
+                    manager.removeDownload(SongItem(id = id, title = "", thumbnail = null, artists = emptyList(), album = null))
+                }
+                JSONObject().put("ok", true)
+            }
+
+            "dlact" -> {
+                val manager = KoinPlatform.getKoin().get<SongDownloadManager>()
+                when (args.optString("a")) {
+                    "pause" -> manager.pauseAll()
+                    "resume" -> manager.resumeAll()
+                    "cancel" -> manager.cancelAll()
+                    "retry" -> manager.retryFailed()
+                }
+                JSONObject().put("ok", true)
             }
 
             "act" -> {
