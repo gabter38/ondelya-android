@@ -45,7 +45,12 @@ jobs:
           test -n "$PASSWORD" || { echo "::error::Secret KEYSTORE_PASSWORD manquant"; exit 1; }
           test -n "$ALIAS" || { echo "::error::Secret KEY_ALIAS manquant"; exit 1; }
           test -n "$KEY_PASS" || { echo "::error::Secret KEY_PASSWORD manquant"; exit 1; }
-          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/dandelya.jks"
+          b64=$(printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]')
+          b64=${b64#KEYSTORE_BASE64=}
+          b64=${b64#\"}; b64=${b64%\"}
+          b64=${b64#\'}; b64=${b64%\'}
+          printf '%s' "$b64" | base64 -d > "$RUNNER_TEMP/dandelya.jks" 2>/dev/null || { echo "::error::KEYSTORE_BASE64 n'est pas un base64 valide : recopie uniquement la valeur, sans préfixe, espaces ni guillemets"; exit 1; }
+          test -s "$RUNNER_TEMP/dandelya.jks" || { echo "::error::KEYSTORE_BASE64 ne contient pas de clé"; exit 1; }
           {
             echo "KEYSTORE_PATH=$RUNNER_TEMP/dandelya.jks"
             echo "KEYSTORE_PASSWORD=$PASSWORD"
