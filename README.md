@@ -32,7 +32,8 @@ La signature utilise les variables `KEYSTORE_PATH`, `KEYSTORE_PASSWORD`, `KEY_AL
 Augmenter `appVersion` dans `gradle.properties` et `versionCode` dans
 `androidApp/build.gradle.kts`, puis ajouter les notes dans `notes/<version>.md`.
 
-Ajouter les secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` et `KEY_PASSWORD`
+Ajouter les secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`
+et `DISCORD_CLIENT_SECRET` (client secret de l'application Discord de Dandelya)
 dans les réglages GitHub du dépôt. Chaque push sur `main` lance le workflow **Publication** :
 il compile, signe et publie `Dandelya.apk` avec ses notes (ou remplace ceux de la release
 existante pour la même version). Le workflow peut aussi être lancé à la main depuis l'onglet

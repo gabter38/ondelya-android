@@ -255,13 +255,13 @@ android {
         applicationId = "app.dandelya.music"
         minSdk = 24
         targetSdk = 37
-        versionCode = 33
+        versionCode = 34
         versionName = appVersion
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
 
-        buildConfigField("Long", "DISCORD_APP_ID", "1582438870241509601L")
+        buildConfigField("Long", "DISCORD_APP_ID", "1583099995660357664L")
         buildConfigField("Boolean", "UPDATER_ENABLED", "true")
         buildConfigField("String", "BUNDLED_LANGUAGE_TAGS", "\"${bundledLanguageTags.joinToString(",")}\"")
     }
