@@ -33,9 +33,10 @@ Augmenter `appVersion` dans `gradle.properties` et `versionCode` dans
 `androidApp/build.gradle.kts`, puis ajouter les notes dans `notes/<version>.md`.
 
 Ajouter les secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` et `KEY_PASSWORD`
-dans les réglages GitHub du dépôt, puis lancer le workflow **Publication** depuis l'onglet
-**Actions** (branche `main`). Il compile, signe et publie `Dandelya.apk` avec ses notes.
-Le même workflow se lance aussi avec un push sur la branche `publication`.
+dans les réglages GitHub du dépôt. Chaque push sur `main` lance le workflow **Publication** :
+il compile, signe et publie `Dandelya.apk` avec ses notes (ou remplace ceux de la release
+existante pour la même version). Le workflow peut aussi être lancé à la main depuis l'onglet
+**Actions** ou par un push sur la branche `publication`.
 
 ## Origine et licence
 

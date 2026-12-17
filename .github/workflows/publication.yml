@@ -2,7 +2,7 @@ name: Publication
 
 on:
   push:
-    branches: [publication]
+    branches: [main, publication]
   workflow_dispatch:
 
 permissions:
@@ -36,12 +36,15 @@ jobs:
         with:
           cache-read-only: false
       - name: Clé de signature
-        if: env.KEYSTORE_BASE64 != ''
         env:
           PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASS: ${{ secrets.KEY_PASSWORD }}
         run: |
+          test -n "$KEYSTORE_BASE64" || { echo "::error::Secret KEYSTORE_BASE64 manquant : la release ne peut pas être publiée"; exit 1; }
+          test -n "$PASSWORD" || { echo "::error::Secret KEYSTORE_PASSWORD manquant"; exit 1; }
+          test -n "$ALIAS" || { echo "::error::Secret KEY_ALIAS manquant"; exit 1; }
+          test -n "$KEY_PASS" || { echo "::error::Secret KEY_PASSWORD manquant"; exit 1; }
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/dandelya.jks"
           {
             echo "KEYSTORE_PATH=$RUNNER_TEMP/dandelya.jks"
@@ -56,12 +59,15 @@ jobs:
           name: apk-${{ env.VERSION }}
           path: androidApp/build/outputs/apk/**/*.apk
           if-no-files-found: error
-      # Sans la clé, l'APK ne s'installerait pas par-dessus l'application : rien n'est publié.
       - name: Publication
-        if: env.KEYSTORE_BASE64 != ''
         run: |
           apk=$(find androidApp/build/outputs/apk -name '*.apk' | grep -i universal | head -1)
           test -n "$apk" || apk=$(find androidApp/build/outputs/apk -name '*.apk' | head -1)
           cp "$apk" Dandelya.apk
           sha256sum Dandelya.apk > SHA256SUMS
-          gh release create "v$VERSION" Dandelya.apk SHA256SUMS --title "Dandelya $VERSION (Bêta)" --notes-file "notes/$VERSION.md" --target "$GITHUB_SHA" --latest
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            gh release upload "v$VERSION" Dandelya.apk SHA256SUMS --clobber
+            gh release edit "v$VERSION" --title "Dandelya $VERSION" --notes-file "notes/$VERSION.md" --latest
+          else
+            gh release create "v$VERSION" Dandelya.apk SHA256SUMS --title "Dandelya $VERSION" --notes-file "notes/$VERSION.md" --target "$GITHUB_SHA" --latest
+          fi
