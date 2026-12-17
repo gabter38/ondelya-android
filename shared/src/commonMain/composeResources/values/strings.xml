@@ -5536,4 +5536,6 @@
     <string name="dandelya_update_allow">Allow installation</string>
     <string name="dandelya_update_retry">Retry</string>
     <string name="dandelya_update_later">Later</string>
+    <string name="spotify_login_notification_title">Connecting to Spotify</string>
+    <string name="spotify_login_notification_text">Finish the sign-in in your browser, then return to Dandelya.</string>
 </resources>

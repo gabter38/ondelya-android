@@ -84,11 +84,9 @@ fun DandelyaLogin(
     var progress by remember { mutableStateOf(0) }
     var blank by remember { mutableStateOf(false) }
     var browser by remember { mutableStateOf(false) }
+    var listening by remember { mutableStateOf(mode != "spotify") }
 
-    BackHandler {
-        if (mode == "spotify") Platforms.stopSpotifyListener()
-        onDone(false)
-    }
+    BackHandler { onDone(false) }
 
     // Le serveur local écoute dès l'ouverture de la connexion Spotify : le retour de la WebView
     // (même quand elle charge l'adresse de retour sans l'intercepter) et celui du navigateur y
@@ -97,6 +95,7 @@ fun DandelyaLogin(
         if (mode != "spotify") return@LaunchedEffect
         val started =
             Platforms.startSpotifyListener(appContext) { ok ->
+                SpotifyCallbackService.stop(appContext)
                 busy = false
                 if (ok) {
                     onDone(true)
@@ -105,6 +104,7 @@ fun DandelyaLogin(
                     message = "Spotify n'a pas accepté la connexion, réessaie"
                 }
             }
+        listening = started
         if (!started) {
             browser = false
             message = "Le serveur de connexion local (port 8989) n'a pas pu démarrer"
@@ -112,16 +112,23 @@ fun DandelyaLogin(
     }
 
     // Spotify, secours : si la page reste vide (WebView trop ancienne, page bloquée), la connexion
-    // passe par le navigateur du téléphone.
+    // passe par le navigateur du téléphone. Le service au premier plan garde le serveur local actif
+    // pendant que le navigateur est ouvert.
     fun openBrowser() {
         if (browser) return
+        if (!listening) {
+            message = "Le serveur de connexion local (port 8989) n'a pas pu démarrer"
+            return
+        }
         browser = true
         blank = false
         message = "Connecte-toi dans le navigateur, puis reviens ici"
         val url = Platforms.spotifyUrl(appContext)
+        SpotifyCallbackService.start(appContext)
         runCatching {
             context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
         }.onFailure {
+            SpotifyCallbackService.stop(appContext)
             browser = false
             message = "Aucun navigateur trouvé sur ce téléphone"
         }

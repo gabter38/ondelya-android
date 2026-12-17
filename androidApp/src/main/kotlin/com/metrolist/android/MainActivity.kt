@@ -354,6 +354,7 @@ class MainActivity : ComponentActivity() {
                                         // Spotify répond à l'interface par le pont ; le reste la recharge.
                                         if (loginMode == "spotify") {
                                             com.metrolist.android.ui.web.Platforms.stopSpotifyListener()
+                                            com.metrolist.android.ui.web.SpotifyCallbackService.stop(this@MainActivity)
                                             com.metrolist.android.ui.web.Platforms.spotifyPending?.complete(ok)
                                         } else if (ok) {
                                             loginTick += 1

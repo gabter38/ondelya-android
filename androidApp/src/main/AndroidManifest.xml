@@ -461,6 +461,11 @@
             android:stopWithTask="false" />
 
         <service
+            android:name="com.metrolist.android.ui.web.SpotifyCallbackService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
+        <service
             android:name="com.metrolist.android.playback.MusicService"
             android:enabled="true"
             android:exported="true"
