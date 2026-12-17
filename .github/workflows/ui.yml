@@ -3,7 +3,7 @@ name: Interface
 on:
   push:
     branches: [main]
-    paths: ['ui/**']
+    paths: ['ui/**', 'androidApp/src/main/assets/ui/**', '.github/workflows/ui.yml']
   workflow_dispatch:
 
 permissions:
@@ -26,6 +26,6 @@ jobs:
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: ui
+          path: androidApp/src/main/assets/ui
       - id: deployment
         uses: actions/deploy-pages@v4
