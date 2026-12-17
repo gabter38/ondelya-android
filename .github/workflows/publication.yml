@@ -3,6 +3,7 @@ name: Publication
 on:
   push:
     branches: [publication]
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -56,11 +57,11 @@ jobs:
           path: androidApp/build/outputs/apk/**/*.apk
           if-no-files-found: error
       # Sans la clé, l'APK ne s'installerait pas par-dessus l'application : rien n'est publié.
-      - name: Préversion
+      - name: Publication
         if: env.KEYSTORE_BASE64 != ''
         run: |
           apk=$(find androidApp/build/outputs/apk -name '*.apk' | grep -i universal | head -1)
           test -n "$apk" || apk=$(find androidApp/build/outputs/apk -name '*.apk' | head -1)
           cp "$apk" Dandelya.apk
           sha256sum Dandelya.apk > SHA256SUMS
-          gh release create "v$VERSION" Dandelya.apk SHA256SUMS --title "Dandelya $VERSION (Bêta)" --notes-file "notes/$VERSION.md" --target "$GITHUB_SHA" --prerelease
+          gh release create "v$VERSION" Dandelya.apk SHA256SUMS --title "Dandelya $VERSION (Bêta)" --notes-file "notes/$VERSION.md" --target "$GITHUB_SHA" --latest

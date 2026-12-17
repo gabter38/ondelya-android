@@ -30,7 +30,12 @@ La signature utilise les variables `KEYSTORE_PATH`, `KEYSTORE_PASSWORD`, `KEY_AL
 ## Publier une version
 
 Augmenter `appVersion` dans `gradle.properties` et `versionCode` dans
-`androidApp/build.gradle.kts`, compiler, puis publier l'APK sous le nom `Dandelya.apk`.
+`androidApp/build.gradle.kts`, puis ajouter les notes dans `notes/<version>.md`.
+
+Ajouter les secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` et `KEY_PASSWORD`
+dans les réglages GitHub du dépôt, puis lancer le workflow **Publication** depuis l'onglet
+**Actions** (branche `main`). Il compile, signe et publie `Dandelya.apk` avec ses notes.
+Le même workflow se lance aussi avec un push sur la branche `publication`.
 
 ## Origine et licence
 
