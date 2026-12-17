@@ -1,4 +1,5 @@
 name: Interface
+# Déploie la copie compilée de l'interface (androidApp/src/main/assets/ui).
 
 on:
   push:
