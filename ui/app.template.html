@@ -287,7 +287,7 @@ async function render(){
      +prow('apple','Apple Music','Bientôt disponible',false,true)+prow('plex','Plex','Bientôt disponible',false,true)
      +`<div class="label" style="margin-top:26px">À propos</div><div style="color:#919191;line-height:1.6">Dandelya ${esc(ab.version||'')}<br>Licence GPL-3.0 · code source sur github.com/sdqnqsldhjoqsndjbqsijdbnqsjhdb/dandelya-android</div>`}
   else if(cur.v==='library'){const r=await native('library');lists.library=r.items||[];const saved=plLib();lists.saved=saved;
-    el.innerHTML=`<h1 class="rise">Playlists</h1>`+((lists.library.length||saved.length)?`<div class="grid">${saved.map((x,k)=>cardHTML(plCard(x),k,'saved')).join('')}${lists.library.map((x,k)=>cardHTML(x,k+saved.length,'library')).join('')}</div>`:'<div class="empty">Aucune playlist.<br>Connecte-toi à YouTube Music dans <b>Compte</b>, ou colle un lien Spotify ou Deezer dans la recherche.</div>')
+    el.innerHTML=`<h1 class="rise">Playlists</h1>`+((lists.library.length||saved.length)?`<div class="grid">${saved.map((x,k)=>cardHTML(plCard(x),k,'saved')).join('')}${lists.library.map((x,k)=>cardHTML(x,k,'library')).join('')}</div>`:'<div class="empty">Aucune playlist.<br>Connecte-toi à YouTube Music dans <b>Compte</b>, ou colle un lien Spotify ou Deezer dans la recherche.</div>')
     platInto(el)}
   else if(cur.v==='playlist'){const loc=cur.t==='local';const r=loc?plView(cur):await native('open',{t:cur.t,id:cur.id,title:cur.title});lists.pl=r.items||[];ctx=lists.pl;
     el.innerHTML=`<div class="head rise"><div class="cv" ${loc?plCv(r.pl)[0]:img(cur.img)}>${loc?plCv(r.pl)[1]:''}</div><div><small>${cur.t==='album'?'Album':'Playlist'}</small><h2>${esc(r.title||cur.title)}</h2><small>${lists.pl.length} titres</small></div></div>
