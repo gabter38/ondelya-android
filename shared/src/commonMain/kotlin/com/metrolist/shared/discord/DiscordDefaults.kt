@@ -9,14 +9,14 @@ fun resolveDiscordButtonLabel(
 object DiscordDefaults {
     const val YOUTUBE_WATCH_URL = "https://music.youtube.com/watch?v="
 
-    const val BUTTON1_LABEL = "Écouter sur Dandelya"
+    const val BUTTON1_LABEL = "Écouter sur Ondelya"
     const val BUTTON1_URL_TEMPLATE = "{song.url}"
 
     const val BUTTON2_LABEL = "Télécharger la dernière version"
-    const val BUTTON2_URL = "https://github.com/sdqnqsldhjoqsndjbqsijdbnqsjhdb/dandelya-android/releases/latest/download/Dandelya.apk"
+    const val BUTTON2_URL = "https://github.com/sdqnqsldhjoqsndjbqsijdbnqsjhdb/ondelya-android/releases/latest/download/Ondelya.apk"
 
-    const val APP_NAME = "Dandelya"
-    const val LOGO_URL = "https://sdqnqsldhjoqsndjbqsijdbnqsjhdb.github.io/dandelya-android/logo.png"
+    const val APP_NAME = "Ondelya"
+    const val LOGO_URL = "https://sdqnqsldhjoqsndjbqsijdbnqsjhdb.github.io/ondelya-android/logo.png"
 
     const val STATE_TEMPLATE = "{artist.name}"
     const val DETAILS_TEMPLATE = "{song.name}"

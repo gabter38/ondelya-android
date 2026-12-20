@@ -1,9 +1,9 @@
 /*
- * Dandelya (version modifiée de Metrolist, 2026)
+ * Ondelya (version modifiée de Metrolist, 2026)
  * Licensed under GPL-3.0 | See git history for contributors
  *
  * Les comptes des autres plateformes (Spotify, Tidal, Subsonic, Jellyfin) : on se connecte, on lit
- * les playlists et les favoris, puis Dandelya retrouve chaque titre sur YouTube Music pour le jouer.
+ * les playlists et les favoris, puis Ondelya retrouve chaque titre sur YouTube Music pour le jouer.
  * Rien n'est renvoyé vers la plateforme d'origine.
  */
 
@@ -43,7 +43,7 @@ object Platforms {
     private const val PLAYLIST_CACHE_MS = 10 * 60_000L
     private const val TRACKS_CACHE_MS = 30 * 60_000L
 
-    private fun prefs(context: Context) = context.getSharedPreferences("dandelya_platforms", Context.MODE_PRIVATE)
+    private fun prefs(context: Context) = context.getSharedPreferences("ondelya_platforms", Context.MODE_PRIVATE)
 
     private fun enc(value: String) = URLEncoder.encode(value, "UTF-8")
 
@@ -60,7 +60,7 @@ object Platforms {
         connection.requestMethod = method
         connection.connectTimeout = 15_000
         connection.readTimeout = 25_000
-        connection.setRequestProperty("User-Agent", "Dandelya")
+        connection.setRequestProperty("User-Agent", "Ondelya")
         headers.forEach { (k, v) -> connection.setRequestProperty(k, v) }
         if (body != null) {
             connection.doOutput = true
@@ -201,7 +201,7 @@ object Platforms {
 
     /**
      * La connexion Spotify en cours : la page de connexion de Spotify s'ouvre dans l'appli
-     * (DandelyaLogin). Le retour sur [SPOTIFY_REDIRECT] est intercepté par la WebView ou reçu par
+     * (OndelyaLogin). Le retour sur [SPOTIFY_REDIRECT] est intercepté par la WebView ou reçu par
      * le serveur local, puis la connexion se termine et complète ce résultat.
      */
     @Volatile
@@ -251,8 +251,8 @@ object Platforms {
                             val line = runCatching { socket.getInputStream().bufferedReader().readLine() }.getOrNull().orEmpty()
                             val target = line.substringAfter(" ").substringBefore(" ")
                             val code = android.net.Uri.parse("http://127.0.0.1$target").getQueryParameter("code")
-                            val text = if (code != null) "Connexion réussie. Tu peux revenir à Dandelya." else "Connexion annulée."
-                            val page = "<html><head><meta charset=utf-8><meta name=viewport content='width=device-width'></head><body style='background:#070707;color:#fafafa;font-family:sans-serif;text-align:center;padding:60px 20px'><h2>Dandelya</h2><p>$text</p></body></html>"
+                            val text = if (code != null) "Connexion réussie. Tu peux revenir à Ondelya." else "Connexion annulée."
+                            val page = "<html><head><meta charset=utf-8><meta name=viewport content='width=device-width'></head><body style='background:#070707;color:#fafafa;font-family:sans-serif;text-align:center;padding:60px 20px'><h2>Ondelya</h2><p>$text</p></body></html>"
                             val bytes = page.toByteArray()
                             runCatching {
                                 socket.getOutputStream().apply {
@@ -274,7 +274,7 @@ object Platforms {
                     if (finalResult != null) handler.post { onResult(finalResult) }
                 }
             },
-            "dandelya-spotify-callback",
+            "ondelya-spotify-callback",
         ).apply {
             isDaemon = true
             start()
@@ -357,7 +357,7 @@ object Platforms {
             val connection = URL(url).openConnection() as HttpURLConnection
             connection.connectTimeout = 15_000
             connection.readTimeout = 25_000
-            connection.setRequestProperty("User-Agent", "Dandelya")
+            connection.setRequestProperty("User-Agent", "Ondelya")
             connection.setRequestProperty("Authorization", "Bearer ${spotifyToken(context)}")
             val code = connection.responseCode
             val stream = if (code >= 400) connection.errorStream else connection.inputStream
@@ -697,7 +697,7 @@ object Platforms {
         val p = prefs(context)
         val salt = b64url(random(6))
         return "${p.getString("subsonic.server", "")}/rest/$path.view?u=${enc(p.getString("subsonic.user", "") ?: "")}" +
-            "&t=${md5((p.getString("subsonic.token", "") ?: "") + salt)}&s=$salt&v=1.16.1&c=dandelya&f=json$extra"
+            "&t=${md5((p.getString("subsonic.token", "") ?: "") + salt)}&s=$salt&v=1.16.1&c=ondelya&f=json$extra"
     }
 
     private fun subsonicCall(
@@ -712,7 +712,7 @@ object Platforms {
 
     // ---------- Jellyfin ----------
 
-    private const val JELLY_AUTH = "MediaBrowser Client=\"Dandelya\", Device=\"Android\", DeviceId=\"dandelya-android\", Version=\"2\""
+    private const val JELLY_AUTH = "MediaBrowser Client=\"Ondelya\", Device=\"Android\", DeviceId=\"ondelya-android\", Version=\"2\""
 
     private fun jelly(
         context: Context,

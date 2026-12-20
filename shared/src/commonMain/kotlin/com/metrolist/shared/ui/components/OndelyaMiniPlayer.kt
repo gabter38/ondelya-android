@@ -1,5 +1,5 @@
 /**
- * Dandelya (GPL-3.0): la barre de lecture, reprise de la version Windows.
+ * Ondelya (GPL-3.0): la barre de lecture, reprise de la version Windows.
  */
 
 package com.metrolist.shared.ui.components
@@ -42,7 +42,7 @@ import com.metrolist.shared.ui.icons.MetrolistIcons
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-fun DandelyaMiniPlayer(
+fun OndelyaMiniPlayer(
     song: SongItem,
     isPlaying: Boolean,
     marqueeModifier: Modifier,

@@ -1,8 +1,8 @@
 /*
- * Dandelya (version modifiée de Metrolist, 2026)
+ * Ondelya (version modifiée de Metrolist, 2026)
  * Licensed under GPL-3.0 | See git history for contributors
  *
- * L'interface d'Dandelya : une page web (ui/index.html) affichée plein écran. Elle est chargée depuis
+ * L'interface d'Ondelya : une page web (ui/index.html) affichée plein écran. Elle est chargée depuis
  * GitHub Pages, donc elle se met à jour sans nouvel APK, avec la copie embarquée en secours. Les
  * données et la lecture passent par cette passerelle, qui réutilise le dépôt YouTube, les paroles
  * et le lecteur de l'application.
@@ -79,12 +79,12 @@ import org.json.JSONObject
 import org.koin.mp.KoinPlatform
 
 /** Où l'interface est publiée. La copie embarquée sert quand la page ne se charge pas. */
-private const val UI_URL = "https://sdqnqsldhjoqsndjbqsijdbnqsjhdb.github.io/dandelya-android/index.html"
+private const val UI_URL = "https://sdqnqsldhjoqsndjbqsijdbnqsjhdb.github.io/ondelya-android/index.html"
 private const val UI_ASSET = "file:///android_asset/ui/index.html"
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-fun DandelyaWebUi(
+fun OndelyaWebUi(
     player: PlayerConnection?,
     onLogin: (String) -> Unit,
     loginTick: Int,
@@ -185,7 +185,7 @@ fun DandelyaWebUi(
                         }
                     }
                 addJavascriptInterface(
-                    DandelyaBridge(this, scope, player, onLogin),
+                    OndelyaBridge(this, scope, player, onLogin),
                     "Android",
                 )
                 loadUrl("$UI_URL?h=${System.currentTimeMillis() / 600_000}")
@@ -195,7 +195,7 @@ fun DandelyaWebUi(
     )
 }
 
-private class DandelyaBridge(
+private class OndelyaBridge(
     private val view: WebView,
     private val scope: CoroutineScope,
     private val player: PlayerConnection?,

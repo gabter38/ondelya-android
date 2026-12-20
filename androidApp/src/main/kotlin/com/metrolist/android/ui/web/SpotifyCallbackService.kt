@@ -14,7 +14,7 @@ import androidx.core.content.ContextCompat
 import com.metrolist.android.R
 
 /**
- * Garde Dandelya actif pendant la connexion Spotify dans le navigateur : sans service au premier
+ * Garde Ondelya actif pendant la connexion Spotify dans le navigateur : sans service au premier
  * plan, Android peut tuer ou geler l'appli en arrière-plan et le retour sur 127.0.0.1:8989 échoue.
  */
 class SpotifyCallbackService : Service() {

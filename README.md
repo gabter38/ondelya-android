@@ -1,11 +1,11 @@
-# Dandelya pour Android
+# Ondelya pour Android
 
 Application de musique pour Android : recherche, tops, import de playlists (YouTube, Spotify,
 Deezer et autres), paroles, fondu enchaîné et téléchargements.
 
 ## Télécharger
 
-**[Télécharger Dandelya.apk](https://github.com/sdqnqsldhjoqsndjbqsijdbnqsjhdb/dandelya-android/releases/latest/download/Dandelya.apk)** (Android 7 ou plus récent)
+**[Télécharger Ondelya.apk](https://github.com/sdqnqsldhjoqsndjbqsijdbnqsjhdb/ondelya-android/releases/latest/download/Ondelya.apk)** (Android 7 ou plus récent)
 
 Ouvre le fichier sur ton téléphone et autorise l'installation depuis ton navigateur quand
 Android le demande.
@@ -33,15 +33,15 @@ Augmenter `appVersion` dans `gradle.properties` et `versionCode` dans
 `androidApp/build.gradle.kts`, puis ajouter les notes dans `notes/<version>.md`.
 
 Ajouter les secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`
-et `DISCORD_CLIENT_SECRET` (client secret de l'application Discord de Dandelya)
+et `DISCORD_CLIENT_SECRET` (client secret de l'application Discord de Ondelya)
 dans les réglages GitHub du dépôt. Chaque push sur `main` lance le workflow **Publication** :
-il compile, signe et publie `Dandelya.apk` avec ses notes (ou remplace ceux de la release
+il compile, signe et publie `Ondelya.apk` avec ses notes (ou remplace ceux de la release
 existante pour la même version). Le workflow peut aussi être lancé à la main depuis l'onglet
 **Actions** ou par un push sur la branche `publication`.
 
 ## Application Discord
 
-La connexion et la présence Discord utilisent l'application Discord de Dandelya
+La connexion et la présence Discord utilisent l'application Discord de Ondelya
 (identifiant `1583099995660357664`). Dans le portail développeur Discord, pour cette
 application :
 
@@ -53,10 +53,10 @@ application :
 
 ## Origine et licence
 
-Dandelya pour Android est une version modifiée de
+Ondelya pour Android est une version modifiée de
 [Metrolist](https://github.com/MetrolistGroup/Metrolist) 14.0.1, modifiée à partir de novembre
 2026 : nom, logo, couleur, mise à jour obligatoire depuis ce dépôt, envoi de rapports et demande
 de dons désactivés. Le README d'origine est dans [README.metrolist.md](README.metrolist.md).
 
-Distribuée sous licence [GPL-3.0](LICENSE). Dandelya n'est affiliée ni à YouTube, ni à Spotify,
+Distribuée sous licence [GPL-3.0](LICENSE). Ondelya n'est affiliée ni à YouTube, ni à Spotify,
 ni à Deezer.

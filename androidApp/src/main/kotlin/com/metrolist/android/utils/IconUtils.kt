@@ -43,47 +43,47 @@ enum class AppIcon(
     ARCTIC_HAZE(
         aliasName = "MainActivityArcticHaze",
         labelRes = Res.string.app_icon_arctic_haze,
-        previewRes = R.drawable.dandelya_logo,
+        previewRes = R.drawable.ondelya_logo,
         previewBackgroundRes = R.drawable.app_icon_arctic_haze_background,
     ),
     LAVENDER_LEAP(
         aliasName = "MainActivityLavenderLeap",
         labelRes = Res.string.app_icon_lavender_leap,
-        previewRes = R.drawable.dandelya_logo,
+        previewRes = R.drawable.ondelya_logo,
         previewBackgroundRes = R.drawable.app_icon_lavender_leap_background,
     ),
     METROMALLOW(
         aliasName = "MainActivityMetromallow",
         labelRes = Res.string.app_icon_metromallow,
-        previewRes = R.drawable.dandelya_logo,
+        previewRes = R.drawable.ondelya_logo,
         previewBackgroundRes = R.drawable.app_icon_metromallow_background,
     ),
     PRIDE_SPECIAL(
         aliasName = "MainActivityPrideSpecial",
         labelRes = Res.string.app_icon_pride_special,
-        previewRes = R.drawable.dandelya_logo,
+        previewRes = R.drawable.ondelya_logo,
         previewBackgroundRes = R.drawable.app_icon_pride_special_background,
     ),
     STATIC(
         aliasName = "MainActivityKayeStatic",
         labelRes = Res.string.app_icon_static,
-        previewRes = R.drawable.dandelya_logo,
+        previewRes = R.drawable.ondelya_logo,
         previewBackgroundRes = R.drawable.app_icon_static_background,
     ),
     ZENITH_BLACK(
         aliasName = "MainActivityZenithBlack",
         labelRes = Res.string.app_icon_zenith_black,
-        previewRes = R.drawable.dandelya_logo,
+        previewRes = R.drawable.ondelya_logo,
     ),
     ZENITH_WHITE(
         aliasName = "MainActivityZenithWhite",
         labelRes = Res.string.app_icon_zenith_white,
-        previewRes = R.drawable.dandelya_logo,
+        previewRes = R.drawable.ondelya_logo,
     ),
     GRADIENT(
         aliasName = "MainActivityGradient",
         labelRes = Res.string.app_icon_gradient,
-        previewRes = R.drawable.dandelya_logo,
+        previewRes = R.drawable.ondelya_logo,
     ),
     ;
 

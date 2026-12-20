@@ -408,11 +408,11 @@ import kotlin.time.Duration.Companion.milliseconds
 import coil3.compose.AsyncImage as CoilAsyncImage
 import com.metrolist.android.ui.screens.settings.IntegrationsScreen as SettingsIntegrationsScreen
 
-private val DandelyaExpo = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
+private val OndelyaExpo = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
 
 /** La barre du haut de Windows : un champ de recherche et les actions, sur le fond de la page. */
 @Composable
-private fun DandelyaTopBar(
+private fun OndelyaTopBar(
     onSearch: () -> Unit,
     actions: @Composable RowScope.() -> Unit,
 ) {
@@ -458,8 +458,8 @@ private fun DandelyaTopBar(
     }
 }
 
-private fun dandelyaPageTransition(): ContentTransform =
-    (fadeIn(tween(250, easing = DandelyaExpo)) + scaleIn(tween(250, easing = DandelyaExpo), initialScale = 0.99f)) togetherWith
+private fun ondelyaPageTransition(): ContentTransform =
+    (fadeIn(tween(250, easing = OndelyaExpo)) + scaleIn(tween(250, easing = OndelyaExpo), initialScale = 0.99f)) togetherWith
         fadeOut(tween(110))
 
 private const val NAVIGATION_ROUTE_METADATA_KEY = "metrolist:route"
@@ -529,7 +529,7 @@ fun MetrolistApp(
             .takeIf { songArtworkColorsEnabled }
     MetrolistTheme(
         darkTheme = darkTheme,
-        // La couleur d'Dandelya plutôt que celle du fond d'écran.
+        // La couleur d'Ondelya plutôt que celle du fond d'écran.
         dynamicColor = false,
         themeColor =
             resolveThemeSeedColor(
@@ -675,7 +675,7 @@ fun MetrolistApp(
             }
         }
 
-        // La mise à jour et les nouveautés sont affichées par l'interface d'Dandelya.
+        // La mise à jour et les nouveautés sont affichées par l'interface d'Ondelya.
 
         val playerConnection = playbackViewModel.playerConnection
         val playbackController = remember(playerConnection) { AndroidPlaybackController(playerConnection, coroutineScope) }
@@ -1596,7 +1596,7 @@ fun MetrolistApp(
                                                         actions = topBarActions,
                                                     )
                                                 } else {
-                                                    DandelyaTopBar(
+                                                    OndelyaTopBar(
                                                         onSearch = { navigator.navigateToRoot(Screen.Search) },
                                                         actions = topBarActions,
                                                     )
@@ -1725,8 +1725,8 @@ fun MetrolistApp(
                                                                     } else {
                                                                         Modifier
                                                                     },
-                                                                transitionSpec = { dandelyaPageTransition() },
-                                                                popTransitionSpec = { dandelyaPageTransition() },
+                                                                transitionSpec = { ondelyaPageTransition() },
+                                                                popTransitionSpec = { ondelyaPageTransition() },
                                                                 predictivePopTransitionSpec = {
                                                                     val source =
                                                                         targetState.entries.lastOrNull()?.metadata?.get(

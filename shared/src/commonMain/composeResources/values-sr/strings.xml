@@ -248,7 +248,7 @@
     <string name="credits_license_name">Licenca</string>
     <string name="discord_rich_presence">Bogata prisutnost</string>
     <string name="discord_state">Status</string>
-    <string name="discord_button2_text_default">Poseti Dandelya</string>
+    <string name="discord_button2_text_default">Poseti Ondelya</string>
     <string name="discord_status_authorizing">Autorizuje se…</string>
     <string name="discord_status_not_initialized">Nije inicijalizovano</string>
     <string name="discord_status_authorized">Autorizovano</string>
@@ -832,7 +832,7 @@
     <string name="device_connect_available">Dostupno</string>
     <string name="credits_creator">Kreator Metrolist-a</string>
     <string name="settings_color_hex">Hex boja</string>
-    <string name="startup_error_title">Грешка при покретању апликације Dandelya</string>
+    <string name="startup_error_title">Грешка при покретању апликације Ondelya</string>
     <string name="lyrics_show_translations">Prikaži prevode</string>
     <string name="top_tracks">Најпопуларније нумере</string>
     <plurals name="song_count">
@@ -949,9 +949,9 @@
     <string name="updates_notification_settings">Podešavanja obaveštenja na Androidu</string>
     <string name="widget_recognizer_open_result">Otvori prepoznatu pesmu</string>
     <string name="statistics_load_failed">Nije moguće osvežiti statistiku. Pokušajte ponovo.</string>
-    <string name="desktop_platform_unsupported">Dandelya ne podržava ovaj operativni sistem. Koristite Windows 10 ili noviji, macOS ili distribuciju Linuxa koja nije Omarchy.</string>
+    <string name="desktop_platform_unsupported">Ondelya ne podržava ovaj operativni sistem. Koristite Windows 10 ili noviji, macOS ili distribuciju Linuxa koja nije Omarchy.</string>
     <string name="shortcut_toggle_expanded">Proširi ili skupi plejer</string>
-    <string name="desktop_display_unavailable">Dandelya ne može da se poveže s X prikazom ove sesije. Pokrenite ga iz sesije radne površine s podešenom promenljivom DISPLAY.</string>
+    <string name="desktop_display_unavailable">Ondelya ne može da se poveže s X prikazom ove sesije. Pokrenite ga iz sesije radne površine s podešenom promenljivom DISPLAY.</string>
     <string name="webkit_install_hint">Ugrađena prijava zahteva WebKitGTK 4.1 (%1$s). Instalirajte ga pomoću sistemskog upravljača paketima.</string>
     <string name="webkit_install_command">Instalirajte naredbom:\n%1$s</string>
     <string name="webkit_appimage_hint">AppImage izdanja takođe koriste sistemske WebKitGTK biblioteke za prijavu.</string>
@@ -979,7 +979,7 @@
     <string name="queue_youtube_history_paused_desc">Nastavite beleženje istorije slušanja da biste reprodukcije bez interneta sačuvali u redu za sinhronizaciju</string>
     <string name="search_online_failed">Nije moguće pretraživati na internetu. Proverite vezu pa pokušajte ponovo.</string>
     <string name="search_load_more_failed">Nije moguće učitati još rezultata.</string>
-    <string name="discord_error_gateway_configuration">Discord je odbio podešavanja veze. Ažurirajte Dandelya pre ponovnog pokušaja.</string>
+    <string name="discord_error_gateway_configuration">Discord je odbio podešavanja veze. Ažurirajte Ondelya pre ponovnog pokušaja.</string>
     <string name="discord_preview_buttons_adjusted">Discord skraćuje duge oznake dugmadi i izostavlja dugmad s predugim linkovima. Ovaj pregled prikazuje dugmad koja će biti poslata.</string>
     <string name="discord_presence_status_warning">Detaljni status šalje status Na mreži na Discord. Može zameniti Nevidljiv ili Ne uznemiravaj, čak i kada se reprodukcija zaustavi.</string>
     <string name="discord_refresh_queued">Osvežavanje statusa je stavljeno u red.</string>
@@ -1014,8 +1014,8 @@
     <string name="theme_color_rose">Ružičasta</string>
     <string name="theme_color_red">Crvena</string>
     <string name="theme_color_gold">Zlatna</string>
-    <string name="backup_unsupported_format">Ova verzija aplikacije Dandelya ne podržava ovaj format rezervne kopije.</string>
-    <string name="backup_unsupported_database">Ova verzija aplikacije Dandelya ne podržava verziju baze podataka u ovoj rezervnoj kopiji.</string>
+    <string name="backup_unsupported_format">Ova verzija aplikacije Ondelya ne podržava ovaj format rezervne kopije.</string>
+    <string name="backup_unsupported_database">Ova verzija aplikacije Ondelya ne podržava verziju baze podataka u ovoj rezervnoj kopiji.</string>
     <string name="backup_too_large">Rezervna kopija prelazi podržano ograničenje veličine ili broja unosa.</string>
     <string name="backup_invalid_data">Nije moguće pročitati ili proveriti rezervnu kopiju. Možda je oštećena ili sadrži nepodržane podatke.</string>
     <string name="search_history_removal_failed">Nije moguće obrisati istoriju pretrage naloga. Pokušajte ponovo kada se povežete s internetom.</string>
@@ -1026,10 +1026,10 @@
     <string name="top_period_past_year">Poslednje godine</string>
     <string name="onboarding_welcome_description">Podesite privatnost i sistemske dozvole pre prvog slušanja.</string>
     <string name="onboarding_migration_title">Vaša biblioteka iz verzije v13 je ovde</string>
-    <string name="onboarding_migration_description">Pronašli smo samostalnu Dandelya bazu podataka. Prenesite plejliste, istoriju slušanja, oznake sviđanja i podatke biblioteke na istom mestu. Izvornu bazu podataka možete oporaviti ako prenos ne uspe.</string>
+    <string name="onboarding_migration_description">Pronašli smo samostalnu Ondelya bazu podataka. Prenesite plejliste, istoriju slušanja, oznake sviđanja i podatke biblioteke na istom mestu. Izvornu bazu podataka možete oporaviti ako prenos ne uspe.</string>
     <string name="onboarding_migration_complete_title">Vaš nalog je prenet</string>
     <string name="onboarding_migration_complete_description">Vaš nalog, plejliste, istorija slušanja, oznake sviđanja i podaci biblioteke spremni su u ovoj verziji aplikacije Metrolist.</string>
-    <string name="onboarding_crash_reports_title">Pomozite da poboljšamo Dandelya</string>
+    <string name="onboarding_crash_reports_title">Pomozite da poboljšamo Ondelya</string>
     <string name="onboarding_crash_reports_description">Po želji podelite dijagnostičke podatke putem Sentryja kako biste nam pomogli da pronađemo i rešimo probleme. Ovo možete promeniti bilo kada u Podešavanjima.</string>
     <string name="onboarding_notifications_description">Омогућите обавештења за репродукцију и преузимања.</string>
     <string name="onboarding_migrate_library">Prenesi moju biblioteku</string>
@@ -1061,7 +1061,7 @@
     <string name="settings_appearance_overview">Tema, fontovi i izgled plejera</string>
     <string name="settings_android_auto_overview">Plejliste u automobilu i odredište za brzo dodavanje</string>
     <string name="settings_about_overview">Saradnici, veze zajednice i licence</string>
-    <string name="settings_supported_links_overview">Izaberite koje YouTube veze se otvaraju u Dandelya</string>
+    <string name="settings_supported_links_overview">Izaberite koje YouTube veze se otvaraju u Ondelya</string>
     <string name="settings_equalizer_overview">Zvučne postavke, frekvencijski opsezi i profili</string>
     <string name="settings_fonts_overview">Izbor i uvoz fontova</string>
     <string name="settings_artwork_overview">Animirani omoti, izvori slika i kvalitet videa</string>
@@ -1077,7 +1077,7 @@
     <string name="settings_listen_together_overview">Server, zahtevi za pridruživanje i predlozi pesama</string>
     <string name="settings_device_connect_overview">Uređaji u blizini, uparivanje i daljinska reprodukcija</string>
     <string name="settings_release_overview">Beleške o izdanju i opcije instalacije</string>
-    <string name="settings_notification_access_summary">Izaberite koja obaveštenja Android dozvoljava za Dandelya</string>
+    <string name="settings_notification_access_summary">Izaberite koja obaveštenja Android dozvoljava za Ondelya</string>
     <string name="settings_crash_reports_summary">Čitajte i delite sačuvane izveštaje o padovima</string>
     <string name="settings_content_language_summary">Jezik pretrage i preporuka u YouTube Music</string>
     <string name="settings_content_country_summary">Region top-lista i preporuka u YouTube Music</string>
@@ -1097,7 +1097,7 @@
     <string name="settings_canvas_playback_summary">Puštaj kratke klipove ili ceo muzički spot iza plejera</string>
     <string name="settings_normalization_summary">Ujednači jačinu zvuka pesama da ne bi bilo velikih razlika</string>
     <string name="settings_loudness_target_summary">Postavite ciljnu jačinu zvuka kada je normalizacija uključena</string>
-    <string name="settings_stop_on_close_summary">Zaustavi reprodukciju kada se Dandelya ukloni iz nedavnih aplikacija</string>
+    <string name="settings_stop_on_close_summary">Zaustavi reprodukciju kada se Ondelya ukloni iz nedavnih aplikacija</string>
     <string name="settings_screen_awake_summary">Izaberite da li plejer ili tekstovi drže ekran uključenim</string>
     <string name="settings_translation_mode_summary">Prevedi reči ili zapiši izgovor ciljnim pismom</string>
     <string name="settings_translation_provider_summary">Izaberite uslugu koja prevodi tekstove</string>
@@ -1116,7 +1116,7 @@
     <string name="settings_reset_download_folder_summary">Koristi podrazumevanu fasciklu za preuzete pesme</string>
     <string name="settings_diagnostic_logs_summary">Čitajte i kopirajte dijagnostički dnevnik aplikacije</string>
     <string name="settings_log_directory_summary">Pregledajte sačuvane dnevnike u upravljaču datoteka</string>
-    <string name="settings_check_releases_summary">Potražite noviju verziju Dandelya na GitHub</string>
+    <string name="settings_check_releases_summary">Potražite noviju verziju Ondelya na GitHub</string>
     <string name="settings_share_apk_summary">Podeli paket instalirane aplikacije kao datoteku</string>
     <string name="settings_system_font_summary">Koristi font koji obezbeđuje operativni sistem</string>
     <string name="settings_thumbnail_shape_summary">Izaberite oblik omota u proširenom plejeru</string>
@@ -1161,17 +1161,17 @@
     <string name="credits_multiplatform_developer">Multiplatformski programer</string>
     <string name="credits_lyrics_ui_services">Interfejs za tekstove pesama i servisi</string>
     <string name="open_github_profile">Otvori GitHub profil</string>
-    <string name="credits_license_desc">Dandelya je licenciran pod GPL-3.0</string>
+    <string name="credits_license_desc">Ondelya je licenciran pod GPL-3.0</string>
     <string name="credits_collaborators_section">Saradnici</string>
     <string name="credits_leads_section">Vodiči</string>
     <string name="credits_creator_section">Autor</string>
     <string name="devmode_already_active" translatable="true">Režim za programere je već uključen</string>
     <string name="discord_enable_rich_presence">Discord Rich Presence</string>
-    <string name="discord_listen_to_metrolist">Slušaj Dandelya</string>
+    <string name="discord_listen_to_metrolist">Slušaj Ondelya</string>
     <string name="discord_login_description">Poveži svoj Discord nalog</string>
     <string name="discord_button1_text_default">Slušaj na YouTube Music-u</string>
     <string name="discord_error_denied">Discord je odbio autorizaciju.</string>
-    <string name="discord_error_connection_failed">Povezivanje sa Discord-om nije uspelo. Dandelya će automatski pokušati ponovo.</string>
+    <string name="discord_error_connection_failed">Povezivanje sa Discord-om nije uspelo. Ondelya će automatski pokušati ponovo.</string>
     <string name="discord_error_no_browser">Nema dostupne aplikacije za otvaranje Discord autorizacije.</string>
     <string name="discord_error_token_exchange_failed">Razmena tokena nije uspela. Pokušajte ponovo.</string>
     <string name="discord_error_token_refresh_failed">Osvežavanje tokena nije uspelo. Prijavite se ponovo.</string>

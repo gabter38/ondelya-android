@@ -705,7 +705,7 @@ private fun <T> SlimNavigationBarContent(
     itemModifier: @Composable (T) -> Modifier,
     isCompact: Boolean,
 ) {
-    // Dandelya : la barre à plat de la version Windows, sans l'indicateur en pilule de Material.
+    // Ondelya : la barre à plat de la version Windows, sans l'indicateur en pilule de Material.
     val colors = MaterialTheme.colorScheme
     Column(modifier = Modifier.background(colors.surfaceContainerLowest)) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(colors.outlineVariant))

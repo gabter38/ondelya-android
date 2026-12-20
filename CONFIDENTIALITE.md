@@ -1,6 +1,6 @@
 # Confidentialité
 
-Dandelya pour Android n'a pas de serveur et n'envoie ni statistiques ni rapports de plantage à
+Ondelya pour Android n'a pas de serveur et n'envoie ni statistiques ni rapports de plantage à
 ses auteurs.
 
 Pour fonctionner, l'application contacte directement des services tiers : YouTube Music pour la

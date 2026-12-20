@@ -75,7 +75,7 @@ internal object SupportPromptSchedule {
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SupportPrompt() {
-    // Désactivé dans Dandelya : la demande visait les auteurs du projet d'origine.
+    // Désactivé dans Ondelya : la demande visait les auteurs du projet d'origine.
     var visible by remember { mutableStateOf(false) }
     val uriHandler = LocalUriHandler.current
     val developers =

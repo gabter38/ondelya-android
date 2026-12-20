@@ -328,7 +328,7 @@ private fun OnboardingPageLayout(
 @Composable
 private fun PrivacyLink() {
     val uriHandler = LocalUriHandler.current
-    val privacyUrl = "https://github.com/sdqnqsldhjoqsndjbqsijdbnqsjhdb/dandelya-android/blob/main/CONFIDENTIALITE.md"
+    val privacyUrl = "https://github.com/sdqnqsldhjoqsndjbqsijdbnqsjhdb/ondelya-android/blob/main/CONFIDENTIALITE.md"
     var openFailed by remember { mutableStateOf(false) }
     Column {
         TextButton(

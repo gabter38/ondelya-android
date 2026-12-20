@@ -1,5 +1,5 @@
 /**
- * Dandelya (GPL-3.0): les couleurs des thèmes sombre et clair de la version Windows.
+ * Ondelya (GPL-3.0): les couleurs des thèmes sombre et clair de la version Windows.
  */
 
 package com.metrolist.shared.ui.theme
@@ -9,9 +9,9 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
-fun dandelyaColorScheme(dark: Boolean): ColorScheme = if (dark) DandelyaDark else DandelyaLight
+fun ondelyaColorScheme(dark: Boolean): ColorScheme = if (dark) OndelyaDark else OndelyaLight
 
-private val DandelyaDark =
+private val OndelyaDark =
     darkColorScheme(
         primary = Color(0xFFFAFAFA),
         onPrimary = Color(0xFF171717),
@@ -50,7 +50,7 @@ private val DandelyaDark =
         surfaceContainerHighest = Color(0xFF262626),
     )
 
-private val DandelyaLight =
+private val OndelyaLight =
     lightColorScheme(
         primary = Color(0xFF171717),
         onPrimary = Color(0xFFFAFAFA),

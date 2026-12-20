@@ -10,7 +10,7 @@ import androidx.core.net.toUri
 
 fun Context.openDiscordUrl(url: String) {
     // OAuth uses the browser: Android hands the metrolist-auth://discord/callback redirect back to
-    // Dandelya, without depending on the Discord app's internal link handling.
+    // Ondelya, without depending on the Discord app's internal link handling.
     if (url.startsWith("https://discord.com/oauth2/authorize")) {
         openInBrowser(url)
         return
