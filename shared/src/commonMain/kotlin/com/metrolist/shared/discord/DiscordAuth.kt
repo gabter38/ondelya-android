@@ -165,7 +165,7 @@ class DiscordAuth(
 
     companion object {
         private const val TAG = "DiscordSvc"
-        private const val DISCORD_APP_ID = 1583099995660357664L
+        private const val DISCORD_APP_ID = 1582438870241509601L
         private const val DISCORD_OAUTH_AUTHORIZE = "https://discord.com/oauth2/authorize"
         private const val DISCORD_OAUTH_TOKEN = "https://discord.com/api/v10/oauth2/token"
         private const val DISCORD_REDIRECT_URI = "metrolist-auth://discord/callback"
