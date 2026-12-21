@@ -43,7 +43,7 @@ data class DiscordErrorInfo(
 
 object DiscordRpcManager {
     private const val TAG = "DiscordSvc"
-    private const val DISCORD_APP_ID = "1583099995660357664"
+    private const val DISCORD_APP_ID = "1582438870241509601"
 
     @Volatile private var initialized: Boolean = false
 
