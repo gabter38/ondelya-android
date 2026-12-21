@@ -33,6 +33,7 @@ import android.graphics.Color
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -179,6 +180,18 @@ fun OndelyaWebUi(
                             error: WebResourceError,
                         ) {
                             if (request.isForMainFrame && !fellBack) {
+                                fellBack = true
+                                view.loadUrl(UI_ASSET)
+                            }
+                        }
+
+                        // Une page en erreur HTTP (404, 500…) n'appelle pas onReceivedError : on bascule aussi sur la copie intégrée.
+                        override fun onReceivedHttpError(
+                            view: WebView,
+                            request: WebResourceRequest,
+                            errorResponse: WebResourceResponse,
+                        ) {
+                            if (request.isForMainFrame && errorResponse.statusCode >= 400 && !fellBack) {
                                 fellBack = true
                                 view.loadUrl(UI_ASSET)
                             }

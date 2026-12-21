@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v6
@@ -33,12 +33,6 @@ jobs:
         run: sleep 15
       # actions/deploy-pages charge encore le module punycode déprécié (actions/deploy-pages#413).
       - id: deployment
-        continue-on-error: true
-        uses: actions/deploy-pages@v5
-        env:
-          NODE_OPTIONS: --disable-warning=DEP0040
-      - id: deployment_retry
-        if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v5
         env:
           NODE_OPTIONS: --disable-warning=DEP0040
