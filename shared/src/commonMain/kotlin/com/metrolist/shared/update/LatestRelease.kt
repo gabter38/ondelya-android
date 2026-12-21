@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 /** The repository's latest stable release; GitHub excludes drafts and prereleases from `releases/latest`. */
-const val LATEST_RELEASE_URL = "https://api.github.com/repos/sdqnqsldhjoqsndjbqsijdbnqsjhdb/ondelya-android/releases/latest"
+const val LATEST_RELEASE_URL = "https://api.github.com/repos/sdqnqsldhjoqsndjbqsijdbnqsjhdb/dandelya-android/releases/latest"
 
 @Serializable
 data class LatestRelease(

@@ -620,7 +620,7 @@ class Settings(
     var discordButton1Url by preference("{song.url}")
     var discordButton2Enabled by preference(true)
     var discordButton2Text by preference("Télécharger la dernière version")
-    var discordButton2Url by preference("https://github.com/sdqnqsldhjoqsndjbqsijdbnqsjhdb/ondelya-android/releases/latest/download/Ondelya.apk")
+    var discordButton2Url by preference("https://github.com/sdqnqsldhjoqsndjbqsijdbnqsjhdb/dandelya-android/releases/latest/download/Ondelya.apk")
     var discordUsername by preference("")
     var discordName by preference("")
     var discordAvatar by preference("")
