@@ -118,7 +118,7 @@ enum class UpdateFailure { CHECK, NO_APK, DOWNLOAD, DIGEST, INSTALL }
 
 object AppUpdateManager {
     const val CHANNEL_ID = "updates"
-    private const val RELEASES_URL = "https://api.github.com/repos/sdqnqsldhjoqsndjbqsijdbnqsjhdb/dandelya-android/releases?per_page=50"
+    private const val RELEASES_URL = "https://api.github.com/repos/gabter38/ondelya-android/releases?per_page=50"
     private const val NOTIFICATION_ID = 1400
     private const val MAX_APK_BYTES = 512L * 1024 * 1024
     private const val MIN_FREE_SPACE_BYTES = 16L * 1024 * 1024

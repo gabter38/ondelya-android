@@ -13,10 +13,10 @@ object DiscordDefaults {
     const val BUTTON1_URL_TEMPLATE = "{song.url}"
 
     const val BUTTON2_LABEL = "Télécharger la dernière version"
-    const val BUTTON2_URL = "https://github.com/sdqnqsldhjoqsndjbqsijdbnqsjhdb/dandelya-android/releases/latest/download/Ondelya.apk"
+    const val BUTTON2_URL = "https://github.com/gabter38/ondelya-android/releases/latest/download/Ondelya.apk"
 
     const val APP_NAME = "Ondelya"
-    const val LOGO_URL = "https://sdqnqsldhjoqsndjbqsijdbnqsjhdb.github.io/dandelya-android/logo.png"
+    const val LOGO_URL = "https://gabter38.github.io/ondelya-android/logo.png"
 
     const val STATE_TEMPLATE = "{artist.name}"
     const val DETAILS_TEMPLATE = "{song.name}"

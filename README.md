@@ -5,7 +5,7 @@ Deezer et autres), paroles, fondu enchaîné et téléchargements.
 
 ## Télécharger
 
-**[Télécharger Ondelya.apk](https://github.com/sdqnqsldhjoqsndjbqsijdbnqsjhdb/dandelya-android/releases/latest/download/Ondelya.apk)** (Android 7 ou plus récent)
+**[Télécharger Ondelya.apk](https://github.com/gabter38/ondelya-android/releases/latest/download/Ondelya.apk)** (Android 7 ou plus récent)
 
 Ouvre le fichier sur ton téléphone et autorise l'installation depuis ton navigateur quand
 Android le demande.

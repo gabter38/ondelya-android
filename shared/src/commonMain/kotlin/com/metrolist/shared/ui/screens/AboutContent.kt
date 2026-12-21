@@ -245,11 +245,11 @@ val aboutCommunityLinks: List<AboutCommunityLink> =
     listOf(
         AboutCommunityLink(AboutCommunityLinkKind.DISCORD, "https://discord.com/invite/zrdbeRG2Mt"),
         AboutCommunityLink(AboutCommunityLinkKind.TELEGRAM, "https://t.me/metrolistapp"),
-        AboutCommunityLink(AboutCommunityLinkKind.REPOSITORY, "https://github.com/sdqnqsldhjoqsndjbqsijdbnqsjhdb/dandelya-android"),
+        AboutCommunityLink(AboutCommunityLinkKind.REPOSITORY, "https://github.com/gabter38/ondelya-android"),
     )
 
 val aboutLicenseLink: AboutCommunityLink =
-    AboutCommunityLink(AboutCommunityLinkKind.LICENSE, "https://github.com/sdqnqsldhjoqsndjbqsijdbnqsjhdb/dandelya-android/blob/main/LICENSE")
+    AboutCommunityLink(AboutCommunityLinkKind.LICENSE, "https://github.com/gabter38/ondelya-android/blob/main/LICENSE")
 
 data class AboutScreenText(
     val title: String,
