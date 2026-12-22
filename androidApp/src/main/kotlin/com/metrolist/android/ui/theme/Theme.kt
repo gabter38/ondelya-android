@@ -64,12 +64,15 @@ fun MetrolistTheme(
 ) {
     val context = LocalContext.current
     val view = LocalView.current
-    val lightStatusBars = SystemBarAppearance.playerLightStatusBars ?: (!darkTheme && SystemBarAppearance.imageOwners == 0)
+    val lightStatusBars =
+        !SystemBarAppearance.darkInterface &&
+            (SystemBarAppearance.playerLightStatusBars ?: (!darkTheme && SystemBarAppearance.imageOwners == 0))
+    val lightNavigationBars = !SystemBarAppearance.darkInterface && !darkTheme
     SideEffect {
         context.findActivity()?.window?.let { window ->
             WindowCompat.getInsetsController(window, view).apply {
                 isAppearanceLightStatusBars = lightStatusBars
-                isAppearanceLightNavigationBars = !darkTheme
+                isAppearanceLightNavigationBars = lightNavigationBars
             }
         }
     }
@@ -128,4 +131,7 @@ fun Bitmap.extractThemeColor(): Color = ThemeColorExtractor().extractSeedColor(t
 internal object SystemBarAppearance {
     var imageOwners by mutableIntStateOf(0)
     var playerLightStatusBars by mutableStateOf<Boolean?>(null)
+
+    /** Vrai quand l'interface d'Ondelya, toujours sombre, couvre l'appli. */
+    var darkInterface by mutableStateOf(false)
 }

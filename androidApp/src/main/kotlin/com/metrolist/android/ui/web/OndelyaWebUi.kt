@@ -22,7 +22,6 @@ import java.net.HttpURLConnection
 import com.metrolist.shared.auth.AuthManager
 import com.metrolist.shared.discord.openDiscordUrl
 import com.metrolist.android.BuildConfig
-import android.annotation.SuppressLint
 import android.app.Activity
 import com.metrolist.shared.ui.player.shouldShowMusicVideoSurface
 import com.metrolist.android.ui.player.MusicVideoSurface
@@ -37,16 +36,21 @@ import com.metrolist.shared.api.lyrics.LyricsFetcher
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.withContext
 import com.metrolist.android.playback.AudioCacheManager
+import com.metrolist.android.playback.DownloadQueueState
 import com.metrolist.android.playback.SongDownloadManager
-import android.net.ConnectivityManager
 import android.content.Context
-import android.graphics.Color
 import android.webkit.JavascriptInterface
-import android.webkit.WebResourceError
-import android.webkit.WebResourceRequest
-import android.webkit.WebSettings
 import android.webkit.WebView
-import android.webkit.WebViewClient
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.union
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import com.metrolist.android.ui.theme.SystemBarAppearance
+import com.metrolist.shared.api.YouTubeRepository
+import kotlinx.coroutines.CompletableDeferred
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -81,6 +85,7 @@ import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.model.YTItem
 import com.metrolist.shared.repository.LyricsRepository
 import com.metrolist.shared.state.GlobalYouTubeRepository
+import com.metrolist.shared.youtube.playback.PlaybackNetworkStateStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -90,11 +95,6 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.koin.mp.KoinPlatform
 
-/** Où l'interface est publiée. La copie embarquée sert quand la page ne se charge pas. */
-private const val UI_URL = "https://gabter38.github.io/ondelya-android/index.html"
-private const val UI_ASSET = "file:///android_asset/ui/index.html"
-
-@SuppressLint("SetJavaScriptEnabled")
 @Composable
 fun OndelyaWebUi(
     player: PlayerConnection?,
@@ -108,6 +108,17 @@ fun OndelyaWebUi(
     val scope = rememberCoroutineScope()
     var web by remember { mutableStateOf<WebView?>(null) }
     var videoRect by remember { mutableStateOf<VideoRect?>(null) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    // Compte les démarrages de la page : chacun reçoit l'état complet du lecteur.
+    var pageStarts by remember { mutableIntStateOf(0) }
+    // Change quand le moteur de la page a planté, pour en créer une neuve.
+    var pageKey by remember { mutableIntStateOf(0) }
+
+    // L'interface est toujours sombre : l'heure et la batterie doivent rester claires, même en thème clair.
+    DisposableEffect(Unit) {
+        SystemBarAppearance.darkInterface = true
+        onDispose { SystemBarAppearance.darkInterface = false }
+    }
 
     BackHandler {
         val view = web
@@ -120,34 +131,38 @@ fun OndelyaWebUi(
         }
     }
 
-    LaunchedEffect(web, player) {
+    // L'état du lecteur, seulement quand l'appli est à l'écran : en arrière-plan, la musique continue sans la page.
+    LaunchedEffect(web, player, pageStarts) {
         val view = web ?: return@LaunchedEffect
-        var last = ""
-        while (true) {
-            val song = player?.currentSong?.value
-            val state =
-                JSONObject()
-                    .put("id", song?.id ?: JSONObject.NULL)
-                    .put("title", song?.title ?: "")
-                    .put("artist", song?.artists?.joinToString(", ") { it.name } ?: "")
-                    .put("artistId", song?.artists?.firstOrNull()?.id ?: "")
-                    .put("artistImg", song?.artists?.firstOrNull()?.thumbnail ?: "")
-                    .put("albumId", song?.album?.id ?: "")
-                    .put("album", song?.album?.name ?: "")
-                    .put("img", song?.thumbnail ?: "")
-                    .put("playing", player?.isPlaying?.value ?: false)
-                    .put("pos", player?.currentPosition?.value ?: 0L)
-                    .put("dur", player?.duration?.value ?: 0L)
-                    .put("shuffle", player?.shuffleModeEnabled?.value ?: false)
-                    .put("repeat", player?.repeatMode?.value ?: 0)
-                    .put("video", player?.isVideoViewerVisible?.value == true && player.isVideoModeActive.value)
-                    .put("videoBusy", player?.isVideoModeResolving?.value ?: false)
-                    .toString()
-            if (state != last) {
-                last = state
-                view.post { view.evaluateJavascript("window.__state&&window.__state($state)", null) }
+        if (pageStarts == 0) return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            var last = ""
+            while (true) {
+                val song = player?.currentSong?.value
+                val state =
+                    JSONObject()
+                        .put("id", song?.id ?: JSONObject.NULL)
+                        .put("title", song?.title ?: "")
+                        .put("artist", song?.artists?.joinToString(", ") { it.name } ?: "")
+                        .put("artistId", song?.artists?.firstOrNull()?.id ?: "")
+                        .put("artistImg", song?.artists?.firstOrNull()?.thumbnail ?: "")
+                        .put("albumId", song?.album?.id ?: "")
+                        .put("album", song?.album?.name ?: "")
+                        .put("img", song?.thumbnail ?: "")
+                        .put("playing", player?.isPlaying?.value ?: false)
+                        .put("pos", player?.currentPosition?.value ?: 0L)
+                        .put("dur", player?.duration?.value ?: 0L)
+                        .put("shuffle", player?.shuffleModeEnabled?.value ?: false)
+                        .put("repeat", player?.repeatMode?.value ?: 0)
+                        .put("video", player?.isVideoViewerVisible?.value == true && player.isVideoModeActive.value)
+                        .put("videoBusy", player?.isVideoModeResolving?.value ?: false)
+                        .toString()
+                if (state != last) {
+                    last = state
+                    view.evaluateJavascript("window.__state&&window.__state(${forScript(state)})", null)
+                }
+                delay(300)
             }
-            delay(300)
         }
     }
 
@@ -156,13 +171,16 @@ fun OndelyaWebUi(
     }
 
     // La mise à jour : téléchargée dès qu'elle est trouvée, puis proposée à l'installation.
-    LaunchedEffect(web) {
+    LaunchedEffect(web, pageStarts) {
         val view = web ?: return@LaunchedEffect
+        if (pageStarts == 0) return@LaunchedEffect
         var offered: String? = null
         AppUpdateManager.state.collect { state ->
-            view.post { view.evaluateJavascript("window.__update&&window.__update(${updateJson(state)})", null) }
+            view.evaluateJavascript("window.__update&&window.__update(${forScript(updateJson(state))})", null)
             when (state) {
-                is AppUpdateState.Available -> AppUpdateManager.download(context, state.release)
+                // À part : attendre ici la fin du téléchargement cacherait sa progression.
+                is AppUpdateState.Available -> launch { AppUpdateManager.download(context, state.release) }
+
                 is AppUpdateState.Downloaded ->
                     if (!state.installing && offered != state.release.version && AppUpdateManager.canInstallPackages(context)) {
                         offered = state.release.version
@@ -174,54 +192,45 @@ fun OndelyaWebUi(
         }
     }
 
-    DisposableEffect(Unit) { onDispose { web?.destroy() } }
-
-    Box(modifier = modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars)) {
-        AndroidView(
-            modifier = Modifier.fillMaxSize(),
-            factory = { ctx ->
-                WebView(ctx).apply {
-                    setBackgroundColor(Color.parseColor("#070707"))
-                    settings.javaScriptEnabled = true
-                    settings.domStorageEnabled = true
-                    settings.allowFileAccess = true
-                    settings.cacheMode = WebSettings.LOAD_DEFAULT
-                    settings.mediaPlaybackRequiresUserGesture = false
-                    overScrollMode = WebView.OVER_SCROLL_NEVER
-                    var fellBack = false
-                    webViewClient =
-                        object : WebViewClient() {
-                            override fun onReceivedError(
-                                view: WebView,
-                                request: WebResourceRequest,
-                                error: WebResourceError,
-                            ) {
-                                if (request.isForMainFrame && !fellBack) {
-                                    fellBack = true
-                                    view.loadUrl(UI_ASSET)
-                                }
+    Box(modifier = modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.ime))) {
+        key(pageKey) {
+            AndroidView(
+                modifier = Modifier.fillMaxSize(),
+                factory = { ctx ->
+                    pageWebView(ctx).apply {
+                        overScrollMode = WebView.OVER_SCROLL_NEVER
+                        val view = this
+                        val page =
+                            InterfacePage(ctx) {
+                                videoRect = null
+                                pageStarts = 0
+                                pageKey += 1
                             }
-                        }
-                    addJavascriptInterface(
-                        OndelyaBridge(this, scope, { playerNow.value }, onLogin) { videoRect = it },
-                        "Android",
-                    )
-                    // Hors connexion on recharge la dernière page depuis le cache : même origine, donc mêmes playlists.
-                    val prefs = ctx.getSharedPreferences("ondelya_ui", Context.MODE_PRIVATE)
-                    val online = ctx.getSystemService(ConnectivityManager::class.java)?.activeNetwork != null
-                    val cached = prefs.getString("url", null)
-                    if (!online && cached != null) {
-                        settings.cacheMode = WebSettings.LOAD_CACHE_ELSE_NETWORK
-                        loadUrl(cached)
-                    } else {
-                        val url = "$UI_URL?h=${System.currentTimeMillis() / 600_000}"
-                        if (online) prefs.edit().putString("url", url).apply()
-                        loadUrl(url)
+                        webViewClient = page
+                        addJavascriptInterface(
+                            OndelyaBridge(
+                                view = view,
+                                scope = scope,
+                                playerOf = { playerNow.value },
+                                onLogin = onLogin,
+                                onVideoRect = { videoRect = it },
+                                onReady = {
+                                    page.started(view)
+                                    pageStarts += 1
+                                },
+                            ),
+                            "Android",
+                        )
+                        page.open(view)
+                        web = view
                     }
-                    web = this
-                }
-            },
-        )
+                },
+                onRelease = { view ->
+                    if (web === view) web = null
+                    view.destroy()
+                },
+            )
+        }
         val rect = videoRect
         if (player != null && rect != null && !clipFull) ClipOverlay(player, rect) { clipFull = true }
         if (player != null && clipFull) ClipFullscreen(player) { clipFull = false }
@@ -335,13 +344,16 @@ private class OndelyaBridge(
     private val playerOf: () -> PlayerConnection?,
     private val onLogin: (String) -> Unit,
     private val onVideoRect: (VideoRect?) -> Unit,
+    private val onReady: () -> Unit,
 ) {
     private val player: PlayerConnection? get() = playerOf()
     private val userAdded = java.util.Collections.synchronizedSet(mutableSetOf<String>())
-    private var sleepJob: kotlinx.coroutines.Job? = null
 
+    /** Appelée par la page quand elle a fini de démarrer. */
     @JavascriptInterface
-    fun ready() = Unit
+    fun ready() {
+        view.post { onReady() }
+    }
 
     @JavascriptInterface
     fun call(
@@ -380,7 +392,12 @@ private class OndelyaBridge(
                 JSONObject().put("sections", sections)
             }
 
-            "search" -> JSONObject().put("items", JSONArray(repo.search(args.getString("q")).map { it.toJson() }))
+            "search" -> {
+                val items = repo.search(args.getString("q"))
+                // Hors connexion, la recherche ne porte que sur les titres téléchargés et ne signale aucune erreur.
+                if (items.isEmpty() && !PlaybackNetworkStateStore.current.connected) error("Pas de connexion à internet")
+                JSONObject().put("items", JSONArray(items.map { it.toJson() }))
+            }
 
             "library" -> {
                 val items =
@@ -527,14 +544,14 @@ private class OndelyaBridge(
             }
 
             "sleep" -> {
-                sleepJob?.cancel()
                 val minutes = args.optInt("min")
-                if (minutes > 0) {
-                    sleepJob =
-                        scope.launch {
-                            delay(minutes * 60_000L)
-                            view.post { if (player?.isPlaying?.value == true) player?.togglePlayPause() }
-                        }
+                // Tenu par le service de lecture : le minuteur continue si Android ferme l'écran de l'appli.
+                withContext(Dispatchers.Main) {
+                    if (minutes > 0) {
+                        player?.startSleepTimer(minutes * 60_000L, fadeOut = false, finishCurrentSong = false)
+                    } else {
+                        player?.cancelSleepTimer()
+                    }
                 }
                 JSONObject().put("min", minutes)
             }
@@ -690,7 +707,13 @@ private class OndelyaBridge(
                             else -> {
                                 val total = request.totalBytes ?: 0L
                                 val fraction = if (total > 0) (request.downloadedBytes.toDouble() / total).coerceIn(0.0, 1.0) else 0.0
-                                JSONObject().put("s", if (request.state.name == "RUNNING") "run" else "wait").put("p", fraction)
+                                val step =
+                                    when (request.state) {
+                                        DownloadQueueState.RUNNING -> "run"
+                                        DownloadQueueState.FAILED, DownloadQueueState.CANCELLED -> "fail"
+                                        else -> "wait"
+                                    }
+                                JSONObject().put("s", step).put("p", fraction)
                             }
                         },
                     )
@@ -708,18 +731,19 @@ private class OndelyaBridge(
             "import" -> importLink(args.getString("url"))
 
             "login" -> {
-                if (args.optString("p") == "spotify") {
-                    // La page de Spotify s'ouvre dans l'appli ; on attend qu'elle se ferme.
-                    val pending = kotlinx.coroutines.CompletableDeferred<Boolean>()
-                    Platforms.spotifyPending?.complete(false)
-                    Platforms.spotifyPending = pending
-                    view.post { onLogin("spotify") }
-                    val ok = kotlinx.coroutines.withTimeoutOrNull(10 * 60_000L) { pending.await() } ?: false
-                    if (Platforms.spotifyPending === pending) Platforms.spotifyPending = null
-                    JSONObject().put("ok", ok)
-                } else {
-                    view.post { onLogin(args.optString("p", "ytm")) }
+                val platform = args.optString("p", "ytm")
+                if (platform == "ytm") {
+                    view.post { onLogin(platform) }
                     JSONObject()
+                } else {
+                    // La page de connexion s'ouvre dans l'appli ; on attend qu'elle se ferme.
+                    val pending = CompletableDeferred<Boolean>()
+                    Platforms.loginPending?.complete(false)
+                    Platforms.loginPending = pending
+                    view.post { onLogin(platform) }
+                    val ok = withTimeoutOrNull(10 * 60_000L) { pending.await() } ?: false
+                    if (Platforms.loginPending === pending) Platforms.loginPending = null
+                    JSONObject().put("ok", ok)
                 }
             }
 
@@ -749,11 +773,21 @@ private class OndelyaBridge(
             "platlist" -> JSONObject().put("items", Platforms.playlists(view.context.applicationContext, args.getString("p")))
 
             "platopen" -> {
-                val wanted = Platforms.tracks(view.context.applicationContext, args.getString("p"), args.getString("id"))
-                if (wanted.tracks.isEmpty() && args.getString("p") == "spotify" && args.getString("id") !in listOf("liked", "top")) {
-                    importLink("https://open.spotify.com/playlist/${args.getString("id")}")
+                val platform = args.getString("p")
+                val id = args.getString("id")
+                // Spotify refuse à certains comptes les playlists qu'il a faites lui-même : leur page publique les donne.
+                val published = platform == "spotify" && id !in listOf("liked", "top")
+                val wanted =
+                    try {
+                        Platforms.tracks(view.context.applicationContext, platform, id)
+                    } catch (e: IllegalStateException) {
+                        if (!published) throw e
+                        null
+                    }
+                if (wanted == null || published && wanted.tracks.isEmpty()) {
+                    importLink("https://open.spotify.com/playlist/$id")
                 } else {
-                    resolveWanted(wanted.name, wanted.cover, wanted.tracks)
+                    resolveWanted(wanted)
                 }
             }
 
@@ -948,116 +982,103 @@ private fun httpGet(url: String): String {
 }
 
 private val SPOTIFY_LINK = Regex("""open\.spotify\.com/(?:intl-[a-z]+/)?(playlist|album|track)/([A-Za-z0-9]+)""")
-private val DEEZER_LINK = Regex("""deezer\.com/(?:[a-z]{2}/)?(playlist|album|track)/(\d+)""")
+private val YOUTUBE_LIST = Regex("""(?:youtube\.com|youtu\.be)/.*[?&]list=([A-Za-z0-9_-]+)""")
 private const val NEXT_DATA = "<script id=\"__NEXT_DATA__\" type=\"application/json\">"
 
-/** Lit une playlist, un album ou un titre Spotify ou Deezer, puis retrouve chaque titre sur YouTube Music. */
+/** Lit une playlist YouTube, ou une playlist, un album ou un titre Spotify retrouvés sur YouTube Music. */
 private suspend fun importLink(url: String): JSONObject {
-    val wanted = mutableListOf<Pair<String, String>>()
-    var name = ""
-    var cover: String? = null
-    if (DEEZER_LINK.containsMatchIn(url)) {
+    YOUTUBE_LIST.find(url)?.let { return importYouTube(it.groupValues[1]) }
+    if (url.contains("deezer.com/") || url.contains("deezer.page.link/")) {
         return JSONObject().put("error", "Connecte ton compte Deezer dans Paramètres > Comptes : plus besoin de coller un lien")
     }
-    val spotify = SPOTIFY_LINK.find(url)
-    val deezer = DEEZER_LINK.find(url)
-    when {
-        spotify != null -> {
-            val (kind, id) = spotify.destructured
-            val page = httpGet("https://open.spotify.com/embed/$kind/$id")
-            val json = page.substringAfter(NEXT_DATA, "").substringBefore("</script>")
-            if (json.isBlank()) return JSONObject().put("error", "Spotify n'a pas donné cette page")
-            val entity =
-                JSONObject(json)
-                    .getJSONObject("props")
-                    .getJSONObject("pageProps")
-                    .getJSONObject("state")
-                    .getJSONObject("data")
-                    .getJSONObject("entity")
-            name = entity.optString("name", entity.optString("title"))
-            cover = entity.optJSONObject("coverArt")?.optJSONArray("sources")?.optJSONObject(0)?.optString("url")
-            val list = entity.optJSONArray("trackList")
-            if (list != null) {
-                for (k in 0 until list.length()) {
-                    val song = list.getJSONObject(k)
-                    val artist = song.optString("subtitle").replace('\u00a0', ' ').substringBefore(",").trim()
-                    wanted += song.optString("title") to artist
-                }
-            } else {
-                val artist = entity.optJSONArray("artists")?.optJSONObject(0)?.optString("name").orEmpty()
-                wanted += entity.optString("title") to artist
-            }
+    val (kind, id) =
+        SPOTIFY_LINK.find(url)?.destructured
+            ?: return JSONObject().put("error", "Lien non reconnu : colle un lien Spotify, ou le lien d'une playlist YouTube")
+    val page = httpGet("https://open.spotify.com/embed/$kind/$id")
+    val json = page.substringAfter(NEXT_DATA, "").substringBefore("</script>")
+    if (json.isBlank()) return JSONObject().put("error", "Spotify n'a pas donné cette page")
+    val entity =
+        JSONObject(json)
+            .getJSONObject("props")
+            .getJSONObject("pageProps")
+            .optJSONObject("state")
+            ?.optJSONObject("data")
+            ?.optJSONObject("entity")
+            ?: return JSONObject().put("error", "Cette page Spotify est privée ou n'existe plus")
+    val wanted = mutableListOf<Pair<String, String>>()
+    val list = entity.optJSONArray("trackList")
+    if (list != null) {
+        for (k in 0 until list.length()) {
+            val song = list.getJSONObject(k)
+            val artist = song.optString("subtitle").replace('\u00a0', ' ').substringBefore(",").trim()
+            wanted += song.optString("title") to artist
         }
-
-        deezer != null -> {
-            val (kind, id) = deezer.destructured
-            val about = JSONObject(httpGet("https://api.deezer.com/$kind/$id"))
-            name = about.optString("title")
-            cover = about.optString("picture_big").ifBlank { about.optString("cover_big") }.ifBlank { null }
-            when (kind) {
-                "track" -> wanted += about.optString("title") to about.optJSONObject("artist")?.optString("name").orEmpty()
-                else -> {
-                    val data =
-                        if (kind == "playlist") {
-                            JSONObject(httpGet("https://api.deezer.com/playlist/$id/tracks?limit=1000")).optJSONArray("data")
-                        } else {
-                            about.optJSONObject("tracks")?.optJSONArray("data")
-                        }
-                    val owner = about.optJSONObject("artist")?.optString("name").orEmpty()
-                    if (data != null) {
-                        for (k in 0 until data.length()) {
-                            val song = data.getJSONObject(k)
-                            wanted += song.optString("title") to (song.optJSONObject("artist")?.optString("name") ?: owner)
-                        }
-                    }
-                }
-            }
-        }
-
-        else -> return JSONObject().put("error", "Lien non reconnu : colle un lien Spotify ou Deezer")
+    } else {
+        val artist = entity.optJSONArray("artists")?.optJSONObject(0)?.optString("name").orEmpty()
+        wanted += entity.optString("title") to artist
     }
-    return resolveWanted(name, cover, wanted)
+    val cover = entity.optJSONObject("coverArt")?.optJSONArray("sources")?.optJSONObject(0)?.optString("url")
+    return resolveWanted(Wanted(entity.optString("name", entity.optString("title")), cover, wanted))
 }
 
-private suspend fun resolveWanted(
-    name: String,
-    cover: String?,
-    wanted: List<Pair<String, String>>,
-): JSONObject {
-    if (wanted.isEmpty()) return JSONObject().put("error", "Aucun titre dans cette liste")
+private suspend fun importYouTube(id: String): JSONObject {
+    val items = GlobalYouTubeRepository.instance.getPlaylistResult(id).getOrThrow().values.flatten()
+    val songs = items.filterIsInstance<SongItem>().distinctBy { it.id }
+    if (songs.isEmpty()) return JSONObject().put("error", "Cette playlist YouTube est vide ou privée")
+    val about = items.firstNotNullOfOrNull { it as? PlaylistItem }
+    return JSONObject()
+        .put("title", about?.title ?: "Playlist YouTube")
+        .put("img", about?.thumbnail.orEmpty())
+        .put("missed", 0)
+        .put("total", songs.size)
+        .put("items", JSONArray(songs.map { it.toJson() }))
+}
+
+private suspend fun resolveWanted(wanted: Wanted): JSONObject {
+    val tracks = wanted.tracks
+    if (tracks.isEmpty()) return JSONObject().put("error", "Aucun titre dans cette liste")
     val repo = GlobalYouTubeRepository.instance
     val found =
         coroutineScope {
-            wanted.chunked(6).flatMap { chunk ->
+            tracks.chunked(6).flatMap { chunk ->
                 chunk.map { (title, artist) -> async { findSong(repo, title, artist) } }.awaitAll()
             }
         }
-    val missedList = JSONArray(wanted.zip(found).filter { it.second == null }.map { (w, _) -> if (w.second.isBlank()) w.first else "${w.first} — ${w.second}" })
-    val songs = found.filterNotNull().distinctBy { it.id }
+    val missed = tracks.zip(found).filter { it.second == null }.map { (w, _) -> if (w.second.isBlank()) w.first else "${w.first} — ${w.second}" }
     return JSONObject()
-        .put("title", name)
-        .put("img", cover.orEmpty())
-        .put("missed", wanted.size - found.count { it != null })
-        .put("missedList", missedList)
-        .put("items", JSONArray(songs.map { it.toJson() }))
+        .put("title", wanted.name)
+        .put("img", wanted.cover.orEmpty())
+        .put("missed", missed.size)
+        .put("missedList", JSONArray(missed))
+        // « read » titres lus sur « total » : l'interface prévient quand la liste a été coupée.
+        .put("read", tracks.size)
+        .put("total", wanted.total)
+        .put("items", JSONArray(found.filterNotNull().distinctBy { it.id }.map { it.toJson() }))
 }
 
 /** Retrouve un titre sur YouTube Music : plusieurs recherches, chacune limitée à 12 secondes. */
 private suspend fun findSong(
-    repo: com.metrolist.shared.api.YouTubeRepository,
+    repo: YouTubeRepository,
     title: String,
     artist: String,
 ): SongItem? {
-    val clean = title.replace(Regex("""\(.*?\)|\[.*?]"""), " ").substringBefore(" - ").replace(Regex("""\s+"""), " ").trim()
-    val core = clean.lowercase()
+    val clean = coreTitle(title)
+    val seen = mutableListOf<SongItem>()
     for (query in listOf("$title $artist", "$clean $artist", clean).distinct()) {
         val songs =
-            kotlinx.coroutines.withTimeoutOrNull(12_000) { runCatching { repo.search(query).filterIsInstance<SongItem>() }.getOrNull() }
-                ?: continue
-        songs.firstOrNull { it.title.lowercase().contains(core) }?.let { return it }
-        if (songs.isNotEmpty() && query == "$title $artist") return songs.first()
+            withTimeoutOrNull(12_000) {
+                try {
+                    repo.search(query).filterIsInstance<SongItem>()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    null
+                }
+            } ?: continue
+        bestMatch(songs, title, artist)?.let { return it }
+        seen += songs
     }
-    return null
+    return bestMatch(seen, title, artist, titleOnly = true)
 }
 
 private const val QUEUE_LIMIT = 10
@@ -1093,3 +1114,6 @@ private fun updateJson(state: AppUpdateState): String =
                 else -> put("kind", "none")
             }
         }.toString()
+
+/** Un objet JSON prêt à être placé dans un script : ces deux séparateurs y coupent la ligne sur les vieilles WebView. */
+private fun forScript(json: String): String = json.replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")

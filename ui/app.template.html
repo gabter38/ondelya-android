@@ -2,6 +2,8 @@
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Ondelya</title>
+<!-- La page pilote l'appli : elle ne contacte aucun autre site et n'affiche rien d'extérieur, sauf les images. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' https: data:; font-src 'self'; base-uri 'none'; form-action 'none'">
 <style>
 @font-face{font-family:Inter;font-weight:400;src:url(fonts/Inter-Regular.ttf)}
 @font-face{font-family:Inter;font-weight:500;src:url(fonts/Inter-Medium.ttf)}
@@ -62,7 +64,7 @@ h1{font-size:22px;font-weight:700;margin-bottom:12px;display:flex;justify-conten
 #bar .in{position:relative;display:flex;align-items:center;gap:12px;padding:10px 12px;height:100%}
 #bar .cv{width:54px;height:54px;border-radius:12px;transition:transform 420ms var(--spring);box-shadow:0 6px 18px #0008}
 #bar.playing .cv{transform:scale(1)}#bar:not(.playing) .cv{transform:scale(.9)}
-#bar .t{flex:1}#bar .t b{font-weight:600;font-size:14.5px}
+#bar .t{flex:1}#bar .t b{font-weight:600;font-size:14.5px}#bar #mt{display:inline;color:inherit;font-size:inherit;margin:0}#bar .eq{display:none;margin-top:0}
 .eq{display:none;gap:2px;align-items:flex-end;height:12px;margin-right:6px;vertical-align:-1px}.eq i{width:3px;background:var(--accent);border-radius:2px;height:4px}
 #bar.playing .eq{display:inline-flex}#bar.playing .eq i{animation:eq 900ms ease-in-out infinite}#bar.playing .eq i:nth-child(2){animation-delay:-300ms}#bar.playing .eq i:nth-child(3){animation-delay:-600ms}
 @keyframes eq{0%,100%{height:3px}50%{height:12px}}
@@ -77,7 +79,7 @@ h1{font-size:22px;font-weight:700;margin-bottom:12px;display:flex;justify-conten
 #nav div.it{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:48px;border-radius:12px;color:var(--muted);font-size:11px;font-weight:500;transition:color var(--base),transform var(--quick) var(--expo)}
 #nav div.it.on{color:var(--fg)}#nav div.it.on .i{transform:translateY(-1px) scale(1.08)}#nav .i{transition:transform 320ms var(--spring)}
 #scrim{position:fixed;inset:0;background:#000000a6;opacity:0;pointer-events:none;transition:opacity var(--slow) var(--expo);z-index:20}#scrim.on{opacity:1;pointer-events:auto}
-#drawer{position:fixed;top:0;bottom:0;left:0;width:278px;background:var(--side);border-right:1px solid #181818;z-index:21;transform:translateX(-102%);transition:transform 420ms var(--expo);padding:calc(env(safe-area-inset-top) + 16px) 12px 12px;box-shadow:20px 0 60px #000a}#drawer.on{transform:none}
+#drawer{position:fixed;top:0;bottom:0;left:0;width:278px;background:var(--side);border-right:1px solid #181818;z-index:21;transform:translateX(-102%);transition:transform 420ms var(--expo);padding:calc(env(safe-area-inset-top) + 16px) 12px 12px}#drawer.on{transform:none;box-shadow:20px 0 60px #000a}
 .nv{display:flex;align-items:center;gap:13px;height:44px;border-radius:10px;padding:0 14px;color:var(--muted);font-size:16px;margin-bottom:2px;opacity:0;transform:translateX(-14px)}
 #drawer.on .nv{animation:nvin 420ms var(--expo) forwards;animation-delay:calc(var(--i)*32ms + 80ms)}@keyframes nvin{to{opacity:1;transform:none}}
 .nv.on{background:#50505066;color:var(--fg)}
@@ -98,11 +100,19 @@ h1{font-size:22px;font-weight:700;margin-bottom:12px;display:flex;justify-conten
 #selbar .top{display:flex;align-items:center;justify-content:space-between;padding:0 8px 8px}#selbar .top b{font-size:15px}#selbar .top span{color:var(--accent);font-weight:700;font-size:13px}
 #selbar .row2{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}#selbar .row2::-webkit-scrollbar{display:none}
 #selbar .a{flex:none;min-width:66px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 6px;border-radius:12px;font-size:11px;color:#e9e1da}#selbar .a .i{width:22px;height:22px}
-.picked{background:rgba(var(--accent-rgb),.2)!important;box-shadow:inset 3px 0 0 var(--accent)}
-.ck{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:22px;height:22px;border-radius:50%;background:var(--accent);color:#000;font-weight:900;font-size:13px;display:flex;align-items:center;justify-content:center;animation:popIn 320ms var(--spring);pointer-events:none}.tr .ck{right:60px}
+.cv.fl{position:relative;transform:perspective(500px) rotateY(0);transition:transform 560ms var(--spring)}
+.cv.fl.on{transform:perspective(500px) rotateY(180deg)}
+.cv .bk{position:absolute;inset:0;border-radius:inherit;background:linear-gradient(135deg,#3b8bff,#1f5fe0);display:flex;align-items:center;justify-content:center;color:#fff;transform:rotateY(180deg);opacity:0;transition:opacity 0s 230ms}.cv.fl.on .bk{opacity:1}
+.cv .bk svg{width:56%;height:56%;stroke-dasharray:30;stroke-dashoffset:30;transition:stroke-dashoffset 380ms ease 260ms}.cv.fl.on .bk svg{stroke-dashoffset:0}
+.dlp{position:absolute;left:1px;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;pointer-events:none;transition:opacity 500ms}
+.dlp.wait{background:#ffffff40;animation:dlw 1.1s ease-in-out infinite alternate}@keyframes dlw{to{opacity:.3}}
+.dlp.run{background:conic-gradient(var(--accent) calc(var(--p,0)*1%),#ffffff2e 0);-webkit-mask:radial-gradient(circle,transparent 3px,#000 3.5px);mask:radial-gradient(circle,transparent 3px,#000 3.5px);animation:dlspin 1.2s linear infinite}
+.dlp.run.det{animation:none}@keyframes dlspin{to{transform:rotate(360deg)}}
+.dlp.done{background:var(--accent);-webkit-mask:none;mask:none;opacity:0}
+.dlp.done:after{content:"";position:absolute;left:3px;top:2px;width:3px;height:6px;border:solid #000;border-width:0 2px 2px 0;transform:rotate(45deg)}
 .tr,.row[data-open],.ar{position:relative;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #qscrim{position:fixed;inset:0;background:#000a;z-index:70;opacity:0;pointer-events:none;transition:opacity 300ms}#qscrim.on{opacity:1;pointer-events:auto}
-#qsheet{position:fixed;left:0;right:0;bottom:0;height:80vh;z-index:71;background:#0f0f10;border-radius:22px 22px 0 0;border-top:1px solid #ffffff1a;transform:translateY(105%);transition:transform 520ms var(--spring);display:flex;flex-direction:column}#qsheet.on{transform:none}
+#qsheet{position:fixed;left:0;right:0;bottom:0;height:calc(var(--vh,1vh)*80);z-index:71;background:#0f0f10;border-radius:22px 22px 0 0;border-top:1px solid #ffffff1a;transform:translateY(105%);transition:transform 520ms var(--spring);display:flex;flex-direction:column}#qsheet.on{transform:none}
 #qsheet .qh{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 6px}#qsheet h3{margin:0;font-size:18px}#qsheet small{color:#9a9087}
 #qlist{flex:1;overflow-y:auto;padding:4px 10px calc(24px + env(safe-area-inset-bottom));position:relative;scrollbar-width:none}#qlist::-webkit-scrollbar{display:none}
 .qr{display:flex;align-items:center;gap:12px;padding:8px;border-radius:12px;background:#0f0f10;position:relative;transition:transform 240ms var(--spring),background 200ms}
@@ -126,7 +136,7 @@ h1{font-size:22px;font-weight:700;margin-bottom:12px;display:flex;justify-conten
 #mini.pop{animation:popIn 520ms var(--spring)}.swap{animation:swapIn 460ms var(--expo) both}#bar .bg.fx{animation:bgIn 520ms ease}
 /* plein écran : on descend pour tout savoir du titre */
 #f-main{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:none}#f-main::-webkit-scrollbar{display:none}
-#f-main .p1{min-height:calc(100vh - env(safe-area-inset-top) - 146px);display:flex;flex-direction:column;justify-content:space-between}
+#f-main .p1{min-height:calc(var(--vh,1vh)*100 - env(safe-area-inset-top) - 146px);display:flex;flex-direction:column;justify-content:space-between}
 #f-main .hint{margin:10px auto 0;color:#fff8;font-size:12px;letter-spacing:.4px;animation:swapIn 900ms ease infinite alternate;--sx:0px}
 #info{text-align:left;padding:10px 0 120px}
 .icard{background:#ffffff14;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-radius:18px;margin:16px 0;overflow:hidden;animation:rise 520ms var(--expo) both}
@@ -144,6 +154,13 @@ h1{font-size:22px;font-weight:700;margin-bottom:12px;display:flex;justify-conten
 .fs{position:absolute;inset:0;padding:calc(env(safe-area-inset-top) + 56px) 26px 90px;text-align:center;transition:opacity var(--base),filter var(--base),transform 420ms var(--expo)}.fs.off{opacity:0;pointer-events:none;filter:blur(2px);transform:scale(.97)}
 #big{width:min(100%,340px);aspect-ratio:1;border-radius:18px;margin:0 auto;box-shadow:0 30px 70px #000a,0 0 80px rgba(var(--accent-rgb),.28);background:#1b1b1b center/cover no-repeat;transition:transform 520ms var(--spring),box-shadow 520ms}
 #full.paused #big{transform:scale(.9);box-shadow:0 14px 34px #0008}
+#vtabs{position:relative;display:grid;grid-template-columns:1fr 1fr;width:190px;margin:0 auto 18px;padding:4px;border:1px solid #ffffff1f;border-radius:999px;background:#00000040}
+#vtabs i{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:999px;background:#ffffff26;transition:transform 520ms var(--spring)}#vtabs.clip i{transform:translateX(100%)}
+#vtabs span{position:relative;z-index:1;padding:7px 0;font-size:14px;font-weight:700;opacity:.55;transition:opacity var(--base)}#vtabs span.on{opacity:1}
+#vtabs.busy i{animation:vbusy 900ms ease-in-out infinite alternate}@keyframes vbusy{to{opacity:.35}}
+#big{transition:transform 520ms var(--spring),box-shadow 520ms,width 460ms var(--expo),aspect-ratio 460ms var(--expo)}#big.vid{width:100%;aspect-ratio:16/9}
+#big.toClip{animation:toClip 520ms var(--spring)}#big.toSong{animation:toSong 520ms var(--spring)}
+@keyframes toClip{from{opacity:.2;translate:46px 0;scale:.94}}@keyframes toSong{from{opacity:.2;translate:-46px 0;scale:.94}}
 .fs h2{font-size:23px;margin-top:26px;line-height:1.2}.fs p.a{color:#b3a79e;margin-top:8px}
 .prog{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:11px;padding:2px 12px 0}
 .fs .prog{padding:26px 0 0}
@@ -160,7 +177,7 @@ h1{font-size:22px;font-weight:700;margin-bottom:12px;display:flex;justify-conten
 #upd{position:fixed;left:0;right:0;bottom:0;z-index:60;background:#111;border:1px solid #262626;border-bottom:0;border-radius:22px 22px 0 0;padding:14px 20px calc(env(safe-area-inset-bottom) + 20px);transform:translate3d(0,105%,0);transition:transform 520ms var(--expo);box-shadow:0 -20px 60px #000c}
 #upd.on{transform:none}#updscrim{position:fixed;inset:0;background:#0009;opacity:0;pointer-events:none;transition:opacity 320ms var(--expo);z-index:59}#updscrim.on{opacity:1;pointer-events:auto}
 #upd .grab{width:40px;height:4px;border-radius:2px;background:#333;margin:0 auto 16px}
-#upd h3{font-size:19px;margin-bottom:6px}#upd .notes{color:#b0b0b0;line-height:1.55;max-height:34vh;overflow:auto;margin:10px 0 16px;white-space:pre-wrap;font-size:13.5px}
+#upd h3{font-size:19px;margin-bottom:6px}#upd .notes{color:#b0b0b0;line-height:1.55;max-height:calc(var(--vh,1vh)*34);overflow:auto;margin:10px 0 16px;white-space:pre-wrap;font-size:13.5px}
 #upd .bar{height:6px;border-radius:3px;background:#ffffff1f;overflow:hidden;margin:12px 0 16px}#upd .bar i{display:block;height:100%;width:0;border-radius:3px;background:linear-gradient(90deg,var(--accent),#fff);transition:width 300ms var(--expo)}
 #upd .btns{display:flex;gap:10px}#upd .btns .play{flex:1;justify-content:center}
 .spin{display:inline-flex;animation:rot 900ms linear infinite}@keyframes rot{to{transform:rotate(360deg)}}
@@ -178,7 +195,7 @@ h1{font-size:22px;font-weight:700;margin-bottom:12px;display:flex;justify-conten
 </div>
 <div id="scrim"></div><div id="drawer"></div>
 <div id="full"><div class="glow" id="fglow"></div><div class="tint"></div><span class="b" id="closef">__ICON:minimize__</span>
-  <div class="fs" id="f-main"><div class="p1"><div><div id="big"></div><h2 id="ft"></h2><p class="a" id="fa"></p>
+  <div class="fs" id="f-main"><div id="vtabs"><i></i><span class="on" data-v="0">Titre</span><span data-v="1">Clip</span></div><div class="p1"><div><div id="big"></div><h2 id="ft"></h2><p class="a" id="fa"></p>
     <div class="prog"><span id="fp">0:00</span><div class="seek" id="fseek"><div class="line" id="fline"><i></i></div></div><span id="fd">0:00</span></div>
     <div class="ctl"><span class="b" data-a="shuffle">__ICON:shuffle__</span><span class="b" data-a="prev">__ICON:skip-back__</span><span class="b" data-a="toggle" id="ftog">__ICON:play-filled__</span><span class="b" data-a="next">__ICON:skip-forward__</span><span class="b" data-a="repeat">__ICON:repeat__</span></div><div class="acts"><span class="b" id="alike" data-like="1">__ICON:heart__</span><span class="b" data-queue="1">__ICON:list-music__</span><span class="b" data-sleep="1">__ICON:moon__</span><span class="b" data-share="1">__ICON:external-link__</span></div></div><div class="hint">Fais défiler pour en savoir plus</div></div><div id="info"></div></div>
   <div class="fs off" id="f-lyr" style="padding:0"><div id="lyr"><div class="sheet" id="sheet"></div></div></div>
@@ -191,13 +208,21 @@ h1{font-size:22px;font-weight:700;margin-bottom:12px;display:flex;justify-conten
 <div id="updscrim"></div><div id="upd"><div class="grab"></div><h3 id="uh"></h3><div class="notes" id="un"></div><div class="bar" id="ub"><i></i></div><div class="btns" id="ubt"></div></div>
 <div id="toast"></div>
 <script>
+/* jusqu'à la 2.14.1, l'appli donne à la page une hauteur « vh » nulle : on la mesure nous-mêmes */
+const measure=()=>document.documentElement.style.setProperty('--vh',innerHeight/100+'px');measure();addEventListener('resize',measure);
 const SVG=__ICONS__;
 const I=(n,c='')=>`<span class="i ${c}">${SVG[n]||''}</span>`;
 const $=s=>document.querySelector(s);
-const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* une adresse d'image sans caractère capable de sortir de url('…') */
+const cssUrl=u=>/^(https?:|\/\/|data:image\/)/i.test(u||'')?`url('${String(u).replace(/^(http:)?\/\//i,'https://').replace(/['"()\\\s]/g,encodeURIComponent).replace(/['()]/g,c=>'%'+c.charCodeAt(0).toString(16))}')`:'none';
 const fmt=ms=>{ms=Math.max(0,Math.round(ms/1000));return Math.floor(ms/60)+':'+String(ms%60).padStart(2,'0')};
-const durMs=d=>!d?0:(d<100000?d*1000:d);
-const img=u=>u?`style="background-image:url('${esc(u)}')"`:'';
+/* une durée en secondes ; les anciens « J'aime » pris dans le lecteur l'avaient gardée en millisecondes */
+const secs=d=>!d?0:Math.round(d>=36000?d/1000:d);
+const send=l=>l.map(s=>({...s,dur:secs(s.dur)}));
+/* Google donne les pochettes en pleine taille : 40 images de 1200 px vidaient la mémoire et restaient noires */
+const sized=(u,px)=>/^https:\/\/[a-z0-9]+\.(googleusercontent|ggpht)\.com\/[^=]+=[^=/]+$/i.test(u||'')?u.replace(/=[^=]+$/,`=w${px}-h${px}-l90-rj`):u;
+const img=(u,px=480)=>u?`style="background-image:${esc(cssUrl(sized(u,px)))}"`:'';
 const rise=k=>`style="--i:${Math.min(k,14)}"`;
 /* ---------- passerelle Android (ou données d'essai dans un navigateur) ---------- */
 let seq=0;const waiting={};
@@ -221,33 +246,39 @@ const native=(name,args)=>new Promise(res=>{if(name==='act'&&args&&(args.a==='ne
 let S={id:null,playing:false,pos:0,dur:0,shuffle:false,repeat:0};
 let stack=[{v:'home'}];let ctx=[];let dir='fade';
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2400)};
-const store={get:k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}},set:(k,v)=>localStorage.setItem(k,JSON.stringify(v))};
+const store={get:k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){toast('Plus de place pour enregistrer sur ce téléphone');return false}}};
 /* ---------- vues ---------- */
-const rowHTML=(x,k,list)=>`<div class="row b tap rise" ${rise(k)} data-open="${list}:${k}"><div class="cv" ${img(x.img)}></div><div class="t"><b>${esc(x.title)}</b><span>${esc((x.t==='song'?'Titre · ':x.t==='playlist'?'Playlist · ':x.t==='album'?'Album · ':x.t==='artist'?'Artiste':'')+(x.t==='artist'?'':(x.sub||'')))}</span></div></div>`;
+const rowHTML=(x,k,list)=>`<div class="row b tap rise" ${rise(k)} data-open="${list}:${k}"><div class="cv" ${img(x.img,160)}></div><div class="t"><b>${esc(x.title)}</b><span>${esc((x.t==='song'?'Titre · ':x.t==='playlist'?'Playlist · ':x.t==='album'?'Album · ':x.t==='artist'?'Artiste':'')+(x.t==='artist'?'':(x.sub||'')))}</span></div></div>`;
 const cardHTML=(x,k,list)=>`<div class="card b tap rise" ${rise(k)} data-open="${list}:${k}"><div class="cv" ${x.cvs!==undefined?x.cvs:img(x.img)}>${x.cvi||''}</div><b>${esc(x.title)}</b><span>${esc(x.sub||'')}</span></div>`;
 const lists={};
 const skeleton=()=>`<div class="skel"></div>`.repeat(6);
 const TOPS=['Top général','Top Pop','Top Livres audio','Top Rap/Hip Hop','Top Rock','Top Dance','Top R&B','Top Alternative','Top Electro','Top Folk','Top Reggae','Top Jazz','Top Chanson française','Top Country'];
 const isLink=t=>/^https?:\/\//i.test(t.trim());
-async function render(){
-  const cur=stack[stack.length-1];const old=$('.view');const el=document.createElement('div');el.className='view '+dir;el.innerHTML=skeleton();
-  $('#pane').appendChild(el);if(old){old.style.transition='opacity 160ms';old.style.opacity='0';setTimeout(()=>old.remove(),170)}
+const why=e=>/resolve host|unresolved|timeout|timed out|failed to connect|unreachable|software caused|connection (reset|abort|closed)/i.test(e||'')?'Pas de connexion à internet':/json|at path/i.test(e||'')?'Réponse illisible, réessaie dans un instant':e;
+const failed=e=>`<div class="empty">${esc(why(e))}<br><br><span class="play b" data-retry="1" style="display:inline-flex">Réessayer</span></div>`;
+const LATE={};let turn=0;
+async function render(){selClear();try{await draw(++turn)}catch(e){if(e!==LATE)throw e}}
+async function draw(me){
+  /* attend une réponse ; si on a changé de page entre-temps, la suite de cette page est abandonnée */
+  const live=async p=>{const r=await p;if(me!==turn)throw LATE;return r},ask=(n,a)=>live(native(n,a));
+  const cur=stack[stack.length-1];const olds=document.querySelectorAll('.view');const el=document.createElement('div');el.className='view '+dir;el.innerHTML=skeleton();
+  $('#pane').appendChild(el);olds.forEach(old=>{old.style.transition='opacity 160ms';old.style.opacity='0';setTimeout(()=>old.remove(),170)});
   $('#back').classList.toggle('dim',stack.length<2);
   const act=cur.v==='playlist'||cur.v==='artist'?(stack[stack.length-2]||{}).v||'home':cur.v;
   document.querySelectorAll('.nv').forEach(e=>e.classList.toggle('on',e.dataset.go===cur.v));
   const navOn=['home','search','recents'].includes(act)?act:['titles','albums','artists','library'].includes(act)?'library':null;
   document.querySelectorAll('#nav .it').forEach(e=>e.classList.toggle('on',e.dataset.go===navOn));movePill();
-  if(cur.v==='home'){const r=await native('home');lists.home=[];let h='';
+  if(cur.v==='home'){const r=await ask('home');lists.home=[];let h='';
     (r.sections||[]).filter(s=>s.items&&s.items.length).forEach((s,si)=>{const base=lists.home.length;lists.home.push(...s.items);
       if(si===0)h+=`<h1 class="rise" ${rise(0)}>${esc(s.title||'Sélection rapide')}</h1><div class="box rise" ${rise(1)}>${s.items.slice(0,6).map((x,k)=>rowHTML(x,base+k,'home')).join('')}</div>`;
       else h+=`<h1 class="rise" ${rise(si+1)}>${esc(s.title)}</h1><div class="shelf">${s.items.map((x,k)=>cardHTML(x,base+k,'home')).join('')}</div>`});
     const saved=plLib();if(saved.length){lists.saved=saved;h+=`<h1>Tes playlists</h1><div class="shelf">${saved.map((x,k)=>cardHTML(plCard(x),k,'saved')).join('')}</div>`}
-    el.innerHTML=h||'<div class="empty">Rien à afficher pour le moment.<br>Connecte-toi dans <b>Compte</b> pour retrouver ta musique.</div>'}
+    el.innerHTML=(r.error?failed(r.error):'')+h||'<div class="empty">Rien à afficher pour le moment.<br>Connecte-toi dans <b>Compte</b> pour retrouver ta musique.</div>'}
   else if(cur.v==='search'){
     if(!cur.q){el.innerHTML=`<div class="label rise">Parcourir</div><div class="grid" style="gap:8px">${TOPS.map((t,k)=>`<div class="tile b tap rise" ${rise(k)} data-q="${esc(t)}"><div class="cv"></div>${esc(t)}</div>`).join('')}</div>`;
-     el.querySelectorAll('.tile').forEach(async t=>{const q=t.dataset.q;let u=(store.get('tp')||{})[q];if(!u){const r=await native('search',{q});u=((r.items||[]).find(x=>x.img)||{}).img;if(u){const m=store.get('tp')||{};m[q]=u;store.set('tp',m)}}if(u)t.querySelector('.cv').style.backgroundImage=`url('${u}')`})}
-    else{const r=await native('search',{q:cur.q});lists.search=r.items||[];el.innerHTML=lists.search.length?lists.search.map((x,k)=>rowHTML(x,k,'search')).join(''):'<div class="empty">Aucun résultat</div>'}}
-  else if(cur.v==='settings'){const a=await native('account');const ab=await native('about');
+     el.querySelectorAll('.tile').forEach((t,k)=>{const c=t.querySelector('.cv'),hue=(k*47+12)%360;c.style.backgroundImage=`linear-gradient(135deg,hsl(${hue} 58% 46%),hsl(${(hue+45)%360} 62% 20%))`;c.style.display='flex';c.style.alignItems='center';c.style.justifyContent='center';c.innerHTML=I('music')})}
+    else{const r=await ask('search',{q:cur.q});lists.search=r.items||[];el.innerHTML=lists.search.length?lists.search.map((x,k)=>rowHTML(x,k,'search')).join(''):r.error?failed(r.error):'<div class="empty">Aucun résultat</div>'}}
+  else if(cur.v==='settings'){const a=await ask('account');const ab=await ask('about');
     const srow=(id,t,sub2,ic)=>`<div class="row b tap rise" ${rise(1)} data-set="${id}" style="border:1px solid #262626;margin-bottom:8px;padding:12px;background:#0f0f0f"><div class="cv" style="width:40px;height:40px;display:flex;align-items:center;justify-content:center;background:#171717">${I(ic)}</div><div class="t"><b>${t}</b><span>${sub2}</span></div>${I('chevron-right')}</div>`;
     el.innerHTML=`<h1 class="rise">Paramètres</h1><div class="row rise" ${rise(0)} style="margin-bottom:14px"><div class="cv" style="border-radius:50%;width:56px;height:56px" ${img(a.img)}></div><div class="t"><b>${esc(a.signedIn?(a.name||'Compte YouTube Music'):'Non connecté')}</b><span>${esc(a.email||'')}</span></div></div>`
      +`<div class="icard rise" style="margin-bottom:14px"><div class="pad" style="color:#b3a79e;line-height:1.5"><b style="color:#fff">Version bêta</b><br>Ondelya est encore en bêta : des bugs peuvent arriver. Signale-les sur le Discord.</div></div>`
@@ -256,26 +287,26 @@ async function render(){
      +srow('discord','Discord','Affiche ce que tu écoutes sur ton profil, sous le nom Ondelya','link')
      +srow('about','À propos','Licence GPL-3.0 · github.com/gabter38/ondelya-android','info')
      +(a.signedIn?srow('out','Se déconnecter de YouTube Music','Efface la session sur ce téléphone','log-out'):'')}
-  else if(cur.v==='plat'){const r=await native('platlist',{p:cur.p});
-    el.innerHTML=`<h1 class="rise">${PN[cur.p]}</h1>`+(r.error?`<div class="empty">${esc(r.error)}<br><small>Reconnecte-toi depuis la page Comptes</small></div>`:(r.items||[]).map((x,k)=>`<div class="row b tap rise" ${rise(k)} data-pl="${esc(x.id)}"><div class="cv" ${img(x.img)}></div><div class="t"><b>${esc(x.name)}</b><span>${x.count>=0?x.count+' titres':'Importer'}</span></div></div>`).join(''))+`<div class="row b tap" id="platout" style="margin-top:18px;border:1px solid #262626;padding:12px"><div class="t"><b>Se déconnecter de ${PN[cur.p]}</b></div></div>`}
+  else if(cur.v==='plat'){const r=await ask('platlist',{p:cur.p});
+    el.innerHTML=`<h1 class="rise">${PN[cur.p]}</h1>`+(r.error?`<div class="empty">${esc(why(r.error))}<br><small>Reconnecte-toi depuis la page Comptes si ça persiste</small></div>`:(r.items||[]).map((x,k)=>`<div class="row b tap rise" ${rise(k)} data-pl="${esc(x.id)}"><div class="cv" ${img(x.img)}></div><div class="t"><b>${esc(x.name)}</b><span>${x.count>=0?x.count+' titres':'Importer'}</span></div></div>`).join(''))+`<div class="row b tap" id="platout" style="margin-top:18px;border:1px solid #262626;padding:12px"><div class="t"><b>Se déconnecter de ${PN[cur.p]}</b></div></div>`}
   else if(cur.v==='import'){el.innerHTML=`<div class="empty"><span class="spin">${I('loader-circle')}</span><br><br>Import en cours…<br><small>On retrouve chaque titre sur YouTube Music</small></div>`;
-    const r=await (cur.p?native('platopen',{p:cur.p,id:cur.pid}):native('import',{url:cur.url}));if(r.error||!(r.items||[]).length){el.innerHTML=`<div class="empty">Import impossible.<br><small>${esc(r.error||'Aucun titre retrouvé')}</small></div>`;return}
-    cur.result=r;ctx=r.items;lists.imp=r.items;
-    if((r.missedList||[]).length)setTimeout(()=>psheet(`<h2 style="margin:0 0 8px">${r.missedList.length} titre${r.missedList.length>1?'s':''} introuvable${r.missedList.length>1?'s':''}</h2><div style="color:#919191;margin-bottom:10px">Ces titres n'ont pas été retrouvés sur YouTube Music :</div><div style="max-height:40vh;overflow:auto;line-height:1.6;margin-bottom:14px">${r.missedList.map(x=>'· '+esc(x)).join('<br>')}</div><div class="play b" id="pclose" style="justify-content:center">OK</div>`),500);
-    el.innerHTML=`<div class="head"><div class="cv" ${img(r.img||(r.items[0]||{}).img)}></div><div><small>Import</small><h2>${esc(r.title)}</h2><small>${r.items.length} titres retrouvés${r.missed?` · ${r.missed} introuvables`:''}</small></div></div>
-    <div class="actions"><div class="play b" data-playall="0">${I('play-filled')}Lire</div><div class="sq b" data-playall="1">${I('shuffle')}</div><div class="play b" id="savepl" style="background:#171717;color:#fafafa;border:1px solid #262626">${I('plus')}Enregistrer</div></div>`+r.items.map((x,k)=>`<div class="tr b rise" ${rise(k)} data-play="${k}"><span class="n">${k+1}</span><div class="cv" ${img(x.img)}></div><div class="t"><b>${esc(x.title)}</b><span>${esc(x.sub)}</span></div></div>`).join('')}
+    const r=cur.result||await (cur.p?ask('platopen',{p:cur.p,id:cur.pid}):ask('import',{url:cur.url}));if(r.error||!(r.items||[]).length){el.innerHTML=`<div class="empty">Import impossible.<br><small>${esc(why(r.error)||'Aucun titre retrouvé')}</small><br><br><span class="play b" data-retry="1" style="display:inline-flex">Réessayer</span></div>`;return}
+    const again=!!cur.result;cur.result=r;ctx=r.items;lists.imp=r.items;
+    if(!again&&(r.missedList||[]).length)setTimeout(()=>psheet(`<h2 style="margin:0 0 8px">${r.missedList.length} titre${r.missedList.length>1?'s':''} introuvable${r.missedList.length>1?'s':''}</h2><div style="color:#919191;margin-bottom:10px">Ces titres n'ont pas été retrouvés sur YouTube Music :</div><div style="max-height:calc(var(--vh,1vh)*40);overflow:auto;line-height:1.6;margin-bottom:14px">${r.missedList.map(x=>'· '+esc(x)).join('<br>')}</div><div class="play b" id="pclose" style="justify-content:center">OK</div>`),500);
+    el.innerHTML=`<div class="head"><div class="cv" ${img(r.img||(r.items[0]||{}).img)}></div><div><small>Import</small><h2>${esc(r.title)}</h2><small>${r.items.length} titres retrouvés${r.missed?` · ${r.missed} introuvable${r.missed>1?'s':''}`:''}${r.total>r.read?` · la liste en contient ${r.total}, seuls les ${r.read} premiers sont importés`:''}</small></div></div>
+    <div class="actions"><div class="play b" data-playall="0">${I('play-filled')}Lire</div><div class="sq b" data-playall="1">${I('shuffle')}</div><div class="play b" id="savepl" style="background:#171717;color:#fafafa;border:1px solid #262626">${I('plus')}Enregistrer</div></div>`+r.items.map((x,k)=>`<div class="tr b rise" ${rise(k)} data-play="${k}"><span class="n">${k+1}</span><div class="cv" ${img(x.img,160)}></div><div class="t"><b>${esc(x.title)}</b><span>${esc(x.sub)}</span></div></div>`).join('')}
   else if(['recents','titles','albums','artists'].includes(cur.v)){
     const ids={recents:'FEmusic_history',titles:'FEmusic_liked_videos',albums:'FEmusic_liked_albums',artists:'FEmusic_library_corpus_artists'};
     const names={recents:'Récents',titles:'Titres',albums:'Albums',artists:'Artistes'};
-    const r=await (cur.v==='recents'?native('recents'):native('browse',{id:ids[cur.v]}));lists[cur.v]=r.items||[];
+    const r=await (cur.v==='recents'?ask('recents'):ask('browse',{id:ids[cur.v]}));lists[cur.v]=r.items||[];
     const grid=cur.v==='albums'||cur.v==='artists';
-    el.innerHTML=`<h1 class="rise">${names[cur.v]}</h1>`+(lists[cur.v].length?(grid?`<div class="grid">${lists[cur.v].map((x,k)=>cardHTML(x,k,cur.v)).join('')}</div>`:lists[cur.v].map((x,k)=>rowHTML(x,k,cur.v)).join('')):`<div class="empty">${r.error?esc(r.error):'Rien ici pour le moment.'}<br>Connecte-toi à YouTube Music dans <b>Paramètres &gt; Comptes</b>.</div>`)}
-  else if(cur.v==='artist'){const r=await native('artist',{id:cur.id});lists.artist=[];let h=`<h1 class="rise">${esc(cur.title||'')}</h1>`;
+    el.innerHTML=`<h1 class="rise">${names[cur.v]}</h1>`+(lists[cur.v].length?(grid?`<div class="grid">${lists[cur.v].map((x,k)=>cardHTML(x,k,cur.v)).join('')}</div>`:lists[cur.v].map((x,k)=>rowHTML(x,k,cur.v)).join('')):`<div class="empty">${r.error?esc(why(r.error)):'Rien ici pour le moment.'}<br>Connecte-toi à YouTube Music dans <b>Paramètres &gt; Comptes</b>.</div>`)}
+  else if(cur.v==='artist'){const r=await ask('artist',{id:cur.id});lists.artist=[];let h=`<h1 class="rise">${esc(cur.title||'')}</h1>`;
     (r.sections||[]).forEach(sec=>{const base=lists.artist.length;lists.artist.push(...sec.items);
       if(sec.items.every(x=>x.t==='song'))h+=`<div class="label">${esc(sec.title)}</div><div class="box">${sec.items.map((x,k)=>rowHTML(x,base+k,'artist')).join('')}</div>`;
       else h+=`<div class="label">${esc(sec.title)}</div><div class="shelf">${sec.items.map((x,k)=>cardHTML(x,base+k,'artist')).join('')}</div>`});
-    el.innerHTML=h}
-  else if(cur.v==='account'){const a=await native('account');const ab=await native('about');const P=await native('plat');
+    el.innerHTML=h+(r.error?failed(r.error):'')}
+  else if(cur.v==='account'){const a=await ask('account');const ab=await ask('about');const P=await ask('plat');
     const prow=(id,name,state,ok,dead)=>`<div class="row b tap rise" ${rise(1)} ${dead?'':`data-plat="${id}"`} style="border:1px solid #262626;margin-bottom:8px;padding:12px;background:#0f0f0f"><div class="cv" style="width:40px;height:40px;display:flex;align-items:center;justify-content:center;background:#171717">${LOGO[id]||I('music')}</div><div class="t"><b>${name}</b><span style="${ok?'color:#4ade80':''}">${state}</span></div>${dead?'':I('chevron-right')}</div>`;
     const plat=(ic,name,state,ok,id)=>`<div class="row b tap rise" ${rise(1)} ${id?`id="${id}"`:''} style="border:1px solid #262626;margin-bottom:8px;padding:12px;background:#0f0f0f"><div class="cv" style="width:40px;height:40px;display:flex;align-items:center;justify-content:center;background:#171717">${LOGO.ytm}</div><div class="t"><b>${name}</b><span style="${ok?'color:#4ade80':''}">${state}</span></div>${id?I('chevron-right'):''}</div>`;
     el.innerHTML=`<h1 class="rise">Comptes</h1>`
@@ -284,13 +315,14 @@ async function render(){
      +[['spotify','Spotify'],['tidal','Tidal'],['deezer','Deezer'],['subsonic','Subsonic'],['jellyfin','Jellyfin']].map(x=>prow(x[0],x[1],P[x[0]]&&P[x[0]].on?('Connecté · '+esc(P[x[0]].who)):'Se connecter',P[x[0]]&&P[x[0]].on)).join('')
      +prow('apple','Apple Music','Bientôt disponible',false,true)+prow('plex','Plex','Bientôt disponible',false,true)
      +`<div class="label" style="margin-top:26px">À propos</div><div style="color:#919191;line-height:1.6">Ondelya ${esc(ab.version||'')}<br>Licence GPL-3.0 · code source sur github.com/gabter38/ondelya-android</div>`}
-  else if(cur.v==='library'){const r=await native('library');lists.library=r.items||[];const saved=plLib();lists.saved=saved;
-    el.innerHTML=`<h1 class="rise">Playlists</h1>`+((lists.library.length||saved.length)?`<div class="grid">${saved.map((x,k)=>cardHTML(plCard(x),k,'saved')).join('')}${lists.library.map((x,k)=>cardHTML(x,k+saved.length,'library')).join('')}</div>`:'<div class="empty">Aucune playlist.<br>Connecte-toi à YouTube Music dans <b>Compte</b>, ou colle un lien Spotify ou Deezer dans la recherche.</div>')
+  else if(cur.v==='library'){const r=await ask('library');lists.library=r.items||[];const saved=plLib();lists.saved=saved;
+    el.innerHTML=`<h1 class="rise">Playlists</h1>`+((lists.library.length||saved.length)?`<div class="grid">${saved.map((x,k)=>cardHTML(plCard(x),k,'saved')).join('')}${lists.library.map((x,k)=>cardHTML(x,k,'library')).join('')}</div>`:'<div class="empty">Aucune playlist.<br>Connecte-toi à YouTube Music dans <b>Compte</b>, ou colle un lien Spotify ou YouTube dans la recherche.</div>')
+    el.insertAdjacentHTML('beforeend','<div class="dlrows"></div>');dlRows(el.querySelector('.dlrows'));
     platInto(el)}
-  else if(cur.v==='playlist'){const loc=cur.t==='local';const r=loc?plView(cur):await native('open',{t:cur.t,id:cur.id,title:cur.title});lists.pl=r.items||[];ctx=lists.pl;
+  else if(cur.v==='playlist'){const loc=cur.t==='local';const r=cur.t==='dl'?await live(dlView(cur)):loc?plView(cur):await ask('open',{t:cur.t,id:cur.id,title:cur.title});lists.pl=r.items||[];ctx=lists.pl;
     el.innerHTML=`<div class="head rise"><div class="cv" ${loc?plCv(r.pl)[0]:img(cur.img)}>${loc?plCv(r.pl)[1]:''}</div><div><small>${cur.t==='album'?'Album':'Playlist'}</small><h2>${esc(r.title||cur.title)}</h2><small>${lists.pl.length} titres</small></div></div>
-    <div class="actions rise" ${rise(1)}><div class="play b" data-playall="0">${I('play-filled')}Lire</div><div class="sq b" data-playall="1">${I('shuffle')}</div>${loc&&!r.pl.special?`<div class="sq b" data-pa="rename">${I('pencil')}</div><div class="sq b" data-pa="delete">${I('trash-2')}</div>`:''}</div>
-    <div class="th"><span class="n">#</span><span style="flex:1">Titre</span>Durée</div>`+lists.pl.map((x,k)=>`<div class="tr b tap rise ${x.id===S.id?'on':''}" ${rise(k)} data-play="${k}"><span class="n">${k+1}</span><div class="cv" ${img(x.img)}></div><div class="t"><b>${esc(x.title)}</b><span>${esc(x.sub)}</span></div><span class="d">${x.dur?fmt(durMs(x.dur)):''}</span></div>`).join('')}
+    <div class="actions rise" ${rise(1)}><div class="play b" data-playall="0">${I('play-filled')}Lire</div><div class="sq b" data-playall="1">${I('shuffle')}</div>${cur.t==='dl'?`<div class="sq b" data-dl="rm">${I('trash-2')}</div>`:`<div class="sq b" data-dl="get">${I('download')}</div>`}${loc&&!r.pl.special?`<div class="sq b" data-pa="rename">${I('pencil')}</div><div class="sq b" data-pa="delete">${I('trash-2')}</div>`:''}</div>
+    <div class="th"><span class="n">#</span><span style="flex:1">Titre</span>Durée</div>`+lists.pl.map((x,k)=>`<div class="tr b tap rise ${x.id===S.id?'on':''}" ${rise(k)} data-play="${k}"><span class="n">${k+1}</span><div class="cv" ${img(x.img,160)}></div><div class="t"><b>${esc(x.title)}</b><span>${esc(x.sub)}</span></div><span class="d">${x.dur?fmt(secs(x.dur)*1000):''}</span></div>`).join('')+(r.error&&!lists.pl.length?failed(r.error):'')}
 }
 const go=(v,p={})=>{dir='push';stack.push({v,...p});render()};
 const platCache={};
@@ -298,7 +330,7 @@ async function platInto(el){const P=await native('plat');
  for(const id of ['spotify','tidal','deezer','subsonic','jellyfin']){if(!P[id]||!P[id].on)continue;
   let r=platCache[id];if(!r){r=await native('platlist',{p:id});if(!r.error)platCache[id]=r}
   if(!el.isConnected)continue;
-  if(r.error){el.insertAdjacentHTML('beforeend',`<div class="icard" style="margin-top:18px"><div class="ih">${PN[id]}</div><div class="pad" style="color:#b3a79e;line-height:1.5">Impossible de lire tes playlists : ${esc(r.error)}<br><small>Reconnecte-toi depuis Paramètres > Comptes si ça persiste.</small></div></div>`);continue}
+  if(r.error){el.insertAdjacentHTML('beforeend',`<div class="icard" style="margin-top:18px"><div class="ih">${PN[id]}</div><div class="pad" style="color:#b3a79e;line-height:1.5">Impossible de lire tes playlists : ${esc(why(r.error))}<br><small>Reconnecte-toi depuis Paramètres > Comptes si ça persiste.</small></div></div>`);continue}
   if(!(r.items||[]).length)continue;
   el.insertAdjacentHTML('beforeend',`<div class="label" style="margin-top:22px;display:flex;align-items:center;gap:8px"><span style="display:inline-flex">${LOGO[id]}</span>${PN[id]}</div><div class="grid">${r.items.map((x,k)=>`<div class="card b tap rise" ${rise(k)} data-pp="${id}:${esc(x.id)}"><div class="cv" ${img(x.img)}></div><b>${esc(x.name)}</b><span>${PN[id]}${x.count>=0?' · '+x.count+' titres':''}</span></div>`).join('')}</div>`)}}
 const PN={spotify:'Spotify',tidal:'Tidal',deezer:'Deezer',subsonic:'Subsonic',jellyfin:'Jellyfin'};
@@ -315,26 +347,28 @@ const LOGO={
 function psheet(html){let d=$('#psheet');if(!d){d=document.createElement('div');d.id='psheet';d.style.cssText='position:fixed;inset:0;z-index:90;background:#000a;display:flex;align-items:flex-end';d.addEventListener('click',e=>{if(e.target===d)pclose()});document.body.appendChild(d)}
  d.innerHTML=`<div style="width:100%;background:#0f0f0f;border-top:1px solid #262626;padding:22px 20px calc(22px + env(safe-area-inset-bottom));animation:rise 260ms var(--spring)">${html}</div>`}
 function pclose(){const d=$('#psheet');if(d)d.remove();platTick=0}
-let platTick=0;
+let platTick=0,loginWait=0;
 function afterConnect(name){toast(name+' connecté · récupération des playlists…');dir='push';stack=[{v:'home'},{v:'library'}];render();avatar()}
 async function platTap(id){const P=await native('plat');delete platCache[id];
  if(P[id]&&P[id].on){go('plat',{p:id});return}
  if(id==='spotify'){native('login',{p:'spotify'}).then(r=>{if(r.ok)afterConnect('Spotify');else toast(r.error||'Connexion Spotify annulée')});return}
- if(id==='deezer'){toast('Connecte-toi à Deezer, puis touche Terminé si besoin');native('login',{p:'deezer'});
-  const me=++platTick;const t0=Date.now();
-  while(platTick===me&&Date.now()-t0<240000){await new Promise(f=>setTimeout(f,2500));const q=await native('plat');if(q.deezer&&q.deezer.on){afterConnect('Deezer');return}}
+ if(id==='deezer'){toast('Connecte-toi à Deezer, puis touche Terminé si besoin');
+  const me=++platTick;const t0=Date.now();loginWait=me;
+  /* la version récente de l'appli répond quand la fenêtre se ferme ; avant, on regardait régulièrement */
+  native('login',{p:'deezer'}).then(r=>{if(!('ok' in r)&&!r.error||platTick!==me)return;platTick++;if(r.ok)afterConnect('Deezer');else toast(r.error||'Connexion Deezer annulée')});
+  while(platTick===me&&Date.now()-t0<240000){await new Promise(f=>setTimeout(f,2500));const q=await native('plat');if(platTick!==me)return;if(q.deezer&&q.deezer.on){afterConnect('Deezer');return}}
   return}
  if(id==='tidal'){const r=await native('platconnect',{p:'tidal'});if(r.error){toast(r.error);return}
   psheet(`<h2 style="margin:0 0 8px">Connexion à Tidal</h2><div style="color:#919191;line-height:1.6">La page Tidal s'est ouverte. Entre ce code si on te le demande :</div><div style="font-size:30px;font-weight:700;letter-spacing:4px;margin:14px 0">${esc(r.code)}</div><div style="color:#919191">Puis reviens ici, la connexion se termine toute seule.</div>`);
   const me=++platTick;const t0=Date.now();
-  while(platTick===me&&Date.now()-t0<240000){await new Promise(f=>setTimeout(f,Math.max(3,r.every||5)*1000));if(platTick!==me)return;const k=await native('platpoll',{device:r.device});if(k.ok){pclose();afterConnect('Tidal');return}}
+  while(platTick===me&&Date.now()-t0<240000){await new Promise(f=>setTimeout(f,Math.max(3,r.every||5)*1000));if(platTick!==me)return;const k=await native('platpoll',{device:r.device});if(platTick!==me)return;if(/expiré|refusé/.test(k.error||'')){pclose();toast(k.error);return}if(k.ok){pclose();afterConnect('Tidal');return}}
   return}
  psheet(`<h2 style="margin:0 0 12px">Connexion à ${PN[id]}</h2><input id="pf-s" placeholder="Adresse du serveur (ex : music.exemple.fr)" autocapitalize="off" style="width:100%;margin-bottom:8px;padding:12px;background:#171717;border:1px solid #262626;color:#fafafa;font:inherit"><input id="pf-u" placeholder="Nom d'utilisateur" autocapitalize="off" style="width:100%;margin-bottom:8px;padding:12px;background:#171717;border:1px solid #262626;color:#fafafa;font:inherit"><input id="pf-p" type="password" placeholder="Mot de passe" style="width:100%;margin-bottom:14px;padding:12px;background:#171717;border:1px solid #262626;color:#fafafa;font:inherit"><div class="play b" id="pf-go" data-pid="${id}" style="justify-content:center">Se connecter</div>`)}
-async function platGo(id){const g=$('#pf-go');g.textContent='Connexion…';const r=await native('platconnect',{p:id,server:$('#pf-s').value,user:$('#pf-u').value,pass:$('#pf-p').value});
- if(r.error){g.textContent='Se connecter';toast(r.error);return}pclose();afterConnect(PN[id])}
+async function platGo(id){const g=$('#pf-go');if(g.dataset.busy)return;g.dataset.busy='1';g.textContent='Connexion…';const r=await native('platconnect',{p:id,server:$('#pf-s').value,user:$('#pf-u').value,pass:$('#pf-p').value});
+ if(r.error){g.textContent='Se connecter';delete g.dataset.busy;toast(why(r.error));return}pclose();afterConnect(PN[id])}
 const nav=(v)=>{dir='fade';stack=[{v}];render();shut()};
 const back=()=>{dir='pop';stack.pop();render()};
-async function playList(items,index,title){await native('play',{songs:items.filter(x=>x.t==='song'),index,title});}
+async function playList(items,index,title){await native('play',{songs:send(items.filter(x=>x.t==='song')),index,title});}
 function openItem(src,k){const x=(lists[src]||[])[+k];if(!x)return;
   if(x.t!=='song'&&$('#full').classList.contains('on'))full(false);
   if(src==='saved'){go('playlist',{t:'local',pid:x.id,title:x.title});return}
@@ -346,13 +380,13 @@ const colorCache={};
 function accentFrom(url){if(!url)return;if(colorCache[url]){setAccent(colorCache[url]);return}
  const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=24;const g=c.getContext('2d');g.drawImage(im,0,0,24,24);const d=g.getImageData(0,0,24,24).data;let best=null,score=-1;
   for(let k=0;k<d.length;k+=4){const r=d[k],gg=d[k+1],b=d[k+2];const mx=Math.max(r,gg,b),mn=Math.min(r,gg,b),sat=mx?(mx-mn)/mx:0,val=mx/255;const sc=sat*0.8+val*0.4;if(val>0.25&&sc>score){score=sc;best=[r,gg,b]}}
-  if(best){const lift=best.map(v=>Math.min(255,Math.round(v*1.1+18)));colorCache[url]=lift;setAccent(lift)}}catch(e){}};im.src=url}
+  if(best){const lift=best.map(v=>Math.min(255,Math.round(v*1.1+18)));colorCache[url]=lift;setAccent(lift)}}catch(e){}};im.src=sized(url,160)}
 function setAccent(c){const r=document.documentElement.style;r.setProperty('--accent',`rgb(${c})`);r.setProperty('--accent-rgb',c.join(','))}
 /* ---------- barre et lecteur ---------- */
 const play=I('play-filled'),pause=I('pause-filled');
 function paint(){if(window.paintLike)paintLike();const has=!!S.id;$('#bar').classList.toggle('off',!has);$('#bar').classList.toggle('playing',!!S.playing);$('#full').classList.toggle('paused',!S.playing);if(!has)return;
   $('#mt').textContent=S.title||'';$('#ma').textContent=S.artist||'';$('#ft').textContent=S.title||'';$('#fa').textContent=S.artist||'';
-  const bg=S.img?`url('${S.img}')`:'';['#mini','#big','#bar .bg','#fglow'].forEach(s=>$(s).style.backgroundImage=bg);
+  const bg=S.img?cssUrl(sized(S.img,1000)):'';['#mini','#big','#bar .bg','#fglow'].forEach(s=>$(s).style.backgroundImage=bg);
   ['#ptog','#ftog'].forEach(s=>$(s).innerHTML=S.playing?pause:play);
   document.querySelectorAll('[data-a=shuffle]').forEach(e=>e.classList.toggle('off-i',!S.shuffle));document.querySelectorAll('[data-a=repeat]').forEach(e=>{e.classList.toggle('off-i',!S.repeat);const want=S.repeat===1?'repeat-one':'repeat';if(e.dataset.ic!==want){e.dataset.ic=want;e.innerHTML=I(want)}});
   document.querySelectorAll('.tr').forEach(e=>e.classList.toggle('on',(ctx[+e.dataset.play]||{}).id===S.id));}
@@ -363,10 +397,27 @@ function swapAnim(){const dir=dirHint;dirHint='next';const big=$('#big'),had=!!b
   big.classList.remove('inNext','inPrev');void big.offsetWidth;big.classList.add(dir==='prev'?'inPrev':'inNext')}
  const mini=$('#mini');mini.classList.remove('pop');void mini.offsetWidth;mini.classList.add('pop');const bg=$('#bar .bg');bg.classList.remove('fx');void bg.offsetWidth;bg.classList.add('fx');
  ['#ft','#fa','#mt','#ma'].forEach(q=>{const e=$(q);e.style.setProperty('--sx',(dir==='prev'?-26:26)+'px');e.classList.remove('swap');void e.offsetWidth;e.classList.add('swap')})}
-window.__state=s=>{if(repeatAsk&&s.repeat!==S.repeat){repeatAsk=false;toast(['Répétition désactivée','Répéter ce titre','Répéter la liste'][s.repeat]||'')}const changed=s.id!==S.id;S={...S,...s};if(changed||!lastSong){lastSong=S.id;if(changed&&S.id){swapAnim();accentFrom(S.img);loadLyrics();loadAbout()}}paint();tick();if(lyr)lyr.at(S.pos)};
+window.__state=s=>{if(repeatAsk&&s.repeat!==S.repeat){repeatAsk=false;toast(['Répétition désactivée','Répéter ce titre','Répéter la liste'][s.repeat]||'')}const changed=s.id!==S.id;S={...S,...s};if(changed||!lastSong){lastSong=S.id;if(changed&&S.id){swapAnim();accentFrom(S.img);loadLyrics();loadAbout()}}paint();tick();vpaint();if(lyr)lyr.at(S.pos)};
+/* ---------- onglets Titre / Clip ---------- */
+let vWant=null,vAt=0,vWas=false,vSent='';
+function vpaint(){const on=vWant!==null?vWant:!!S.video,t=$('#vtabs');t.classList.toggle('clip',on);t.classList.toggle('busy',vWant!==null||!!S.videoBusy);
+ t.querySelectorAll('span').forEach(s=>s.classList.toggle('on',(s.dataset.v==='1')===on));$('#big').classList.toggle('vid',!!S.video)}
+document.addEventListener('click',e=>{const t=e.target.closest('#vtabs span');if(!t)return;const on=t.dataset.v==='1';
+ if(on===(vWant!==null?vWant:!!S.video))return;if(!S.id)return;vWant=on;vAt=Date.now();native('video',{on});vpaint();
+ const b=$('#big');b.classList.remove('toClip','toSong');void b.offsetWidth;b.classList.add(on?'toClip':'toSong')});
+/* suit la demande en cours et dit à l'application où dessiner la vidéo */
+function vsync(){if(document.hidden)return;
+ if(vWant!==null){const age=Date.now()-vAt;if(!!S.video===vWant)vWant=null;else if((age>2500&&!S.videoBusy)||age>20000){if(vWant)toast('Pas de clip pour ce titre');vWant=null}vpaint()}
+ if(!!S.video!==vWas){vWas=!!S.video;setTimeout(loadLyrics,1500)}
+ let r={show:false};
+ if(S.video&&$('#full').classList.contains('on')&&!$('#f-main').classList.contains('off')&&!$('#psheet')&&!document.querySelector('#qsheet.on,#upd.on,#selbar.on,#drawer.on')){
+  const b=$('#big').getBoundingClientRect();if(b.width>0&&b.top>40)r={show:true,x:Math.round(b.left),y:Math.round(b.top),w:Math.round(b.width),h:Math.round(b.height)}}
+ const k=JSON.stringify(r);if(k!==vSent){vSent=k;native('vrect',r)}}
+setInterval(vsync,100);
+
 /* ---------- plein écran ---------- */
 function fly(open){const from=$(open?'#mini':'#big').getBoundingClientRect(),to=$(open?'#big':'#mini').getBoundingClientRect(),f=document.createElement('div');f.className='fly';
- const set=r=>Object.assign(f.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',backgroundImage:S.img?`url('${S.img}')`:'none'});set(from);document.body.appendChild(f);const big=$('#big');big.style.opacity=0;
+ const set=r=>Object.assign(f.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',backgroundImage:cssUrl(sized(S.img,1000))});set(from);document.body.appendChild(f);const big=$('#big');big.style.opacity=0;
  requestAnimationFrame(()=>requestAnimationFrame(()=>set(to)));setTimeout(()=>{f.remove();big.style.opacity=1},500)}
 function full(open){const f=$('#full');if(f.classList.contains('on')===open)return;if(open){f.classList.add('on');fly(true)}else{f.classList.remove('on');fly(false)}}
 function tab(t){$('#f-main').classList.toggle('off',t==='lyr');$('#f-lyr').classList.toggle('off',t!=='lyr');document.querySelectorAll('.seg div').forEach(e=>e.classList.toggle('on',e.dataset.tab===t));if(t==='lyr'&&lyr)lyr.layout(true)}
@@ -389,15 +440,21 @@ class Lyrics{
  apply(){this.sheet.style.transform=`translate3d(0,${this.offset}px,0)`;this.rows.forEach((el,k)=>{const d=this.active<0?0:k-this.active;const past=d<0;
   el.style.transform=`translate3d(0,${this.row[k].x}px,0)`+(d===0?' scale(1)':' scale(.97)');el.style.opacity=d===0?1:past?0.4:0.6;el.style.filter=d===0?'none':`blur(${Math.min(Math.abs(d)*0.55,2.4)}px)`})}
 }
+class PlainLyrics{
+ constructor(text){this.lines=[];this.rows=[];this.sheet=$('#sheet');this.view=$('#lyr');this.sheet.innerHTML=text.split('\n').map(l=>`<p style="font-size:20px;opacity:.88">${esc(l)||'&nbsp;'}</p>`).join('')}
+ at(ms){const h=this.view.clientHeight,most=Math.max(0,this.sheet.offsetHeight-h*0.6),f=S.dur?Math.min(1,Math.max(0,(ms/S.dur-0.05)/0.9)):0;
+  this.sheet.style.transition='transform 600ms linear';this.sheet.style.transform=`translate3d(0,${h*0.15-most*f}px,0)`}
+ layout(){this.at(S.pos)}
+}
 function parseLRC(txt){const out=[];(txt||'').split('\n').forEach(l=>{const m=[...l.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)];const text=l.replace(/\[[^\]]*\]/g,'').trim();m.forEach(x=>out.push({t:(+x[1]*60+ +x[2])*1000,text}))});
  return out.filter(x=>x.text).sort((a,b)=>a.t-b.t)}
-async function loadLyrics(){lyr=null;const sh=$('#sheet');sh.style.transform='';sh.innerHTML='<p style="opacity:.5">Recherche des paroles…</p>';const id=S.id;let r;
+async function loadLyrics(){lyr=null;const sh=$('#sheet');sh.style.transform='';sh.style.transition='';sh.innerHTML='<p style="opacity:.5">Recherche des paroles…</p>';const id=S.id;let r;
  try{r=await native('lyrics',{id:S.id,title:S.title,artist:S.artist,dur:S.dur})}catch(e){r={error:String(e)}}
  if(id!==S.id)return;
  if(r.error&&!r.lrc&&!r.plain&&!(r.lines&&r.lines.length)){sh.innerHTML=`<p style="opacity:.5">Paroles indisponibles<br><small>${esc(r.error)}</small></p>`;renderInfo();return}
  const lines=(r.lines&&r.lines.length)?r.lines.filter(l=>l.text&&l.text.trim()).map(l=>({t:l.t,text:l.text})):parseLRC(r.lrc||'');
  if(lines.length){lyr=new Lyrics(lines);lyr.at(S.pos)}
- else if(r.plain){sh.innerHTML=r.plain.split('\n').map(l=>`<p style="font-size:20px;opacity:.88">${esc(l)||'&nbsp;'}</p>`).join('')}
+ else if(r.plain){lyr=new PlainLyrics(r.plain);lyr.at(S.pos)}
  else sh.innerHTML='<p style="opacity:.5">Pas de paroles pour ce titre</p>';
  renderInfo()}
 async function loadAbout(){const id=S.id;aboutData=null;renderInfo();
@@ -408,8 +465,8 @@ function renderInfo(){const d=aboutData,el=$('#info');if(!el)return;let h='';
  if(lp.length)h+=`<div class="icard b" data-tab="lyr"><div class="ih">Aperçu des paroles</div>${lp.map(t=>`<div class="lp">${esc(t)}</div>`).join('')}<div class="more">Afficher les paroles</div></div>`;
  if(!d){el.innerHTML=h+`<div class="icard"><div class="ih" style="opacity:.6">Chargement…</div><div class="pad"></div></div>`;return}
  const a=d.artist||{};
- if(a.name)h+=`<div class="icard"><div class="aimg" ${img(a.img)}><b>À propos de l'artiste</b></div><div class="aname">${esc(a.name)}</div>${a.bio?`<div class="bio" id="bio">${esc(a.bio)}</div>`:''}<div class="chips">${a.bio?'<span data-bio="1">Lire la suite</span>':''}${a.id?`<span data-art="${esc(a.id)}" data-name="${esc(a.name)}">Voir l'artiste</span>`:''}</div></div>`;
- if((d.top||[]).length)h+=`<div class="icard"><div class="ih">Titres populaires de ${esc(a.name||'')}</div>${d.top.map((x,k)=>`<div class="ar b ${x.id===S.id?'on':''}" data-aplay="atop:${k}"><div class="cv" ${img(x.img)}></div><div class="t"><b>${esc(x.title)}</b><span>${esc(x.sub||'')}</span></div></div>`).join('')}<div class="pad"></div></div>`;
+ if(a.name)h+=`<div class="icard"><div class="aimg" ${img(a.img,1000)}><b>À propos de l'artiste</b></div><div class="aname">${esc(a.name)}</div>${a.bio?`<div class="bio" id="bio">${esc(a.bio)}</div>`:''}<div class="chips">${a.bio?'<span data-bio="1">Lire la suite</span>':''}${a.id?`<span data-art="${esc(a.id)}" data-name="${esc(a.name)}">Voir l'artiste</span>`:''}</div></div>`;
+ if((d.top||[]).length)h+=`<div class="icard"><div class="ih">Titres populaires de ${esc(a.name||'')}</div>${d.top.map((x,k)=>`<div class="ar b ${x.id===S.id?'on':''}" data-aplay="atop:${k}"><div class="cv" ${img(x.img,160)}></div><div class="t"><b>${esc(x.title)}</b><span>${esc(x.sub||'')}</span></div></div>`).join('')}<div class="pad"></div></div>`;
  const al=d.album||{};
  if(al.title)h+=`<div class="icard"><div class="ih">De l'album</div><div class="alb"><div class="cv" ${img(al.img)}></div><div><h3>${esc(al.title)}</h3><small>${esc(al.year||'')}${al.year?' · ':''}${(al.items||[]).length} titres</small></div></div>${(al.items||[]).map((x,k)=>`<div class="ar b ${x.id===S.id?'on':''}" data-aplay="atrk:${k}"><span style="width:18px;color:#b3a79e;font-size:12.5px;text-align:center">${k+1}</span><div class="t"><b>${esc(x.title)}</b><span>${esc(x.sub||'')}</span></div></div>`).join('')}<div class="pad"></div></div>`;
  if((d.albums||[]).length)h+=`<div class="icard"><div class="ih">Discographie</div><div class="shelf">${d.albums.map((x,k)=>cardHTML(x,k,'aalb')).join('')}</div></div>`;
@@ -426,7 +483,7 @@ function shut(){$('#drawer').classList.remove('on');$('#scrim').classList.remove
 
 /* ---------- likes, playlists locales, sélection, file d'attente ---------- */
 const LIKES_ID='likes';
-const slim=s=>({t:'song',id:s.id,title:s.title,sub:s.sub||s.artist||'',artist:s.artist||s.sub||'',img:s.img||'',dur:s.dur||0});
+const slim=s=>({t:'song',id:s.id,title:s.title,sub:s.sub||s.artist||'',artist:s.artist||s.sub||'',img:s.img||'',dur:secs(s.dur)});
 const likes=()=>store.get('likes')||[];
 const isLiked=id=>likes().some(x=>x.id===id);
 function paintLike(){const b=$('#alike');if(b)b.classList.toggle('liked',!!S.id&&isLiked(S.id))}
@@ -448,7 +505,7 @@ const NOTE_SVG='<svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13" fill="none" s
 function plCard(p){const n=(p.items||[]).length;const o={title:p.title,sub:n+(n>1?' titres':' titre')};
  if(p.id===LIKES_ID){o.cvs='style="background:linear-gradient(135deg,#6d28d9,#ec4899 60%,#fb923c)"';o.cvi=HEART_SVG;return o}
  const imgs=[...new Set((p.items||[]).map(x=>x.img).filter(Boolean))];
- if(imgs.length>=4){o.cvs='';o.cvi='<div class="mos">'+imgs.slice(0,4).map(u=>`<i style="background-image:url('${esc(u)}')"></i>`).join('')+'</div>';return o}
+ if(imgs.length>=4){o.cvs='';o.cvi='<div class="mos">'+imgs.slice(0,4).map(u=>`<i ${img(u)}></i>`).join('')+'</div>';return o}
  if(imgs.length){o.img=imgs[0];return o}
  const c=PAL[hashOf(p.title)%PAL.length];o.cvs=`style="background:linear-gradient(135deg,${c[0]},${c[1]})"`;o.cvi=NOTE_SVG;return o}
 function plCv(p){const o=plCard(p);return [o.cvs!==undefined?o.cvs:img(o.img),o.cvi||'']}
@@ -462,7 +519,9 @@ function songOf(el){const d=el.dataset;let s=null;
  else if(d.aplay){const[a,k]=d.aplay.split(':');s=(lists[a]||[])[+k]}
  return s&&s.t==='song'?s:null}
 function localCtx(){const c=stack[stack.length-1];return c&&c.v==='playlist'&&c.t==='local'?c:null}
-function selPaint(){document.querySelectorAll(ROWSEL).forEach(e=>{const s=songOf(e);const on=!!(s&&SEL.map.has(s.id));e.classList.toggle('picked',on);const c=e.querySelector(':scope>.ck');if(on&&!c)e.insertAdjacentHTML('beforeend','<i class="ck">\u2713</i>');else if(!on&&c)c.remove()});
+function selPaint(){document.querySelectorAll(ROWSEL).forEach(e=>{const s=songOf(e);const on=!!(s&&SEL.map.has(s.id));const c=e.querySelector('.cv');if(!c)return;
+  if(!c.classList.contains('fl')){if(!on)return;c.classList.add('fl');c.insertAdjacentHTML('beforeend','<i class="bk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.6 4.6L19 7.4"/></svg></i>');void c.offsetWidth}
+  c.classList.toggle('on',on)});
  const n=SEL.map.size;$('#selbar').classList.toggle('on',SEL.on);document.body.classList.toggle('selmode',SEL.on);$('#selcount').textContent=n+(n>1?' sélectionnés':' sélectionné');
  $('#sel-rm').style.display=localCtx()?'':'none';$('#sel-share').style.display=n===1?'':'none'}
 function selClear(){if(!SEL.on&&!SEL.map.size)return;SEL.on=false;SEL.map.clear();selPaint()}
@@ -476,13 +535,12 @@ document.addEventListener('contextmenu',e=>{if(e.target.closest(ROWSEL))e.preven
 document.addEventListener('click',e=>{const row=e.target.closest(ROWSEL);
  if(lpFired){lpFired=false;if(row){e.stopPropagation();e.preventDefault();return}}
  if(SEL.on&&row&&!e.target.closest('#selbar')){const s=songOf(row);if(s)selToggle(s);e.stopPropagation();e.preventDefault()}},true);
-{const r0=render;render=function(){selClear();return r0.apply(this,arguments)}}
 async function selDo(k){const arr=[...SEL.map.values()];
  if(k==='x'){selClear();return}
  if(k==='all'){document.querySelectorAll(ROWSEL).forEach(e=>{const s=songOf(e);if(s)SEL.map.set(s.id,s)});selPaint();return}
  if(!arr.length)return;
  if(k==='play'){playList(arr,0,'');selClear();return}
- if(k==='next'||k==='queue'){const r=await native('qadd',{songs:arr,next:k==='next'});
+ if(k==='next'||k==='queue'){const r=await native('qadd',{songs:send(arr),next:k==='next'});
   if(r.error)toast(r.error);else toast(r.added+(r.added>1?' titres ajoutés':' titre ajouté')+(k==='next'?' en lecture suivante':' à la file')+(r.skipped?' · '+r.skipped+' ignoré(s), 10 maximum':''));selClear();return}
  if(k==='like'){const all=arr.every(s=>isLiked(s.id));arr.forEach(s=>{if(all===isLiked(s.id))toggleLike(s,true)});toast(all?'Retirés des titres likés':'Ajoutés aux titres likés');selClear();if(stack[stack.length-1].v==='playlist')render();return}
  if(k==='pl'){selClear();pickPlaylist(arr);return}
@@ -492,15 +550,41 @@ async function selDo(k){const arr=[...SEL.map.values()];
 /* choisir une playlist */
 let pkSongs=[];
 function pickPlaylist(songs){pkSongs=songs;const all=plLib();
- psheet(`<h2 style="margin:0 0 12px">Ajouter ${songs.length} titre${songs.length>1?'s':''} à…</h2><div style="max-height:52vh;overflow:auto"><div class="pk b" data-pk="new"><div class="cv" style="background:#262626;display:flex;align-items:center;justify-content:center">${I('plus')}</div><div class="t"><b>Nouvelle playlist</b></div></div>`
+ psheet(`<h2 style="margin:0 0 12px">Ajouter ${songs.length} titre${songs.length>1?'s':''} à…</h2><div style="max-height:calc(var(--vh,1vh)*52);overflow:auto"><div class="pk b" data-pk="new"><div class="cv" style="background:#262626;display:flex;align-items:center;justify-content:center">${I('plus')}</div><div class="t"><b>Nouvelle playlist</b></div></div>`
  +all.map(p=>{const c=plCv(p);return `<div class="pk b" data-pk="${esc(p.id)}"><div class="cv" ${c[0]}>${c[1]}</div><div class="t"><b>${esc(p.title)}</b><span>${p.items.length} titre${p.items.length>1?'s':''}</span></div></div>`}).join('')+'</div>')}
 function nameSheet(title,value,btnId,label){psheet(`<h2 style="margin:0 0 12px">${title}</h2><input class="pin" id="pk-name" value="${esc(value)}" placeholder="Nom de la playlist" autocapitalize="sentences"><div class="play b" id="${btnId}" style="justify-content:center">${label}</div>`);setTimeout(()=>{const i=$('#pk-name');if(i){i.focus();i.select()}},300)}
 
+/* playlists téléchargées */
+async function dlView(cur){const p=((await native('dllist')).items||[]).find(x=>x.id===cur.id);return{title:cur.title,items:p?p.items:[]}}
+async function dlRows(el){const l=(await native('dllist')).items||[];
+ el.innerHTML=l.length?`<div class="label">Téléchargées · sans connexion</div>`+l.map(p=>`<div class="row b tap" data-dlopen="${esc(p.id)}" data-t="${esc(p.title)}"><div class="cv" style="display:flex;align-items:center;justify-content:center;background:#171717">${I('download')}</div><div class="t"><b>${esc(p.title)}</b><span>${p.items.length} titre${p.items.length>1?'s':''}</span></div></div>`).join(''):''}
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-dl],[data-dlopen]');if(!t)return;
+ if(t.dataset.dlopen){dir='push';stack.push({v:'playlist',t:'dl',id:t.dataset.dlopen,title:t.dataset.t});render();return}
+ const c=stack[stack.length-1];
+ if(t.dataset.dl==='rm'){await native('dlremove',{id:c.id});toast('Retirée des téléchargements');back();return}
+ const songs=ctx||[];if(!songs.length)return;
+ const title=c.title||document.querySelector('#pane h1,#pane h2')?.textContent||'Playlist';
+ const r=await native('download',{id:String(c.id||c.pid||c.url||title),title,songs:send(songs)});
+ if(r.error){toast('Téléchargement impossible : '+r.error);return}
+ toast(r.added?'Téléchargement de '+r.added+' titre'+(r.added>1?'s':'')+'…':'Déjà téléchargée ou en cours');
+ dlWatch(songs.map(s=>s.id),title)});
+let dlTimer=null;
+function dlPaint(states){document.querySelectorAll('.tr[data-play]').forEach(row=>{const x=(ctx||[])[+row.dataset.play];if(!x)return;const st=states[x.id];let d=row.querySelector(':scope>.dlp');
+ if(!st||st.s==='none'||st.s==='fail'){if(d&&!d.classList.contains('done'))d.remove();return}
+ if(!d){d=document.createElement('i');row.prepend(d)}
+ if(st.s==='done'){if(!d.classList.contains('done')){d.className='dlp done';d.style.opacity=1;setTimeout(()=>{d.style.opacity=0;setTimeout(()=>d.remove(),600)},1400)}return}
+ d.className='dlp '+st.s;if(st.s==='run'){d.style.setProperty('--p',Math.round((st.p||0)*100));d.classList.toggle('det',(st.p||0)>0)}})}
+function dlWatch(ids,title){clearInterval(dlTimer);let seen='',since=Date.now();const tick=async()=>{const s=await native('dlstate',{ids});if(s.error){clearInterval(dlTimer);return}
+  dlPaint(s.states||{});if(s.done>=s.total){clearInterval(dlTimer);toast('« '+title+' » est disponible sans connexion');return}
+  /* plus rien n'avance : on arrête de surveiller, et on le dit si des titres ont échoué */
+  const all=Object.values(s.states||{}),key=JSON.stringify(all);if(key!==seen){seen=key;since=Date.now()}
+  if(!all.some(x=>x.s==='run'||x.s==='wait')||Date.now()-since>300000){clearInterval(dlTimer);toast(`${s.total-s.done} titre${s.total-s.done>1?'s':''} de « ${title} » pas téléchargé${s.total-s.done>1?'s':''}`)}};tick();dlTimer=setInterval(tick,1000)}
+
 /* file d'attente */
 let qBase=0,qDragging=false,qTimer=null;
-async function qLoad(){if(qDragging)return;const r=await native('queue');const cur=r.current,items=r.items||[];qBase=cur+1;
+async function qLoad(){if(qDragging)return;const r=await native('queue');if(r.error){$('#qlist').innerHTML=`<div class="empty">File indisponible.<br><small>${esc(r.error)}</small></div>`;return}const cur=r.current,items=r.items||[];qBase=cur+1;
  const now=items[cur],up=items.slice(cur+1);
- const row=(x,i,drag)=>`<div class="qr ${drag?'':'now'}" data-i="${i}"><div class="cv" ${img(x.img)}></div><div class="t" data-qj="${i}"><b>${esc(x.title)}${x.added?'<em class="badge">ajouté</em>':''}</b><span>${esc(x.sub||'')}</span></div>${drag?`<span class="qx b" data-qx="${x.key}">${I('x')}</span><span class="qg">${I('grip-vertical')}</span>`:''}</div>`;
+ const row=(x,i,drag)=>`<div class="qr ${drag?'':'now'}" data-i="${i}"><div class="cv" ${img(x.img,160)}></div><div class="t" data-qj="${i}"><b>${esc(x.title)}${x.added?'<em class="badge">ajouté</em>':''}</b><span>${esc(x.sub||'')}</span></div>${drag?`<span class="qx b" data-qx="${x.key}">${I('x')}</span><span class="qg">${I('grip-vertical')}</span>`:''}</div>`;
  $('#qlist').innerHTML=(now?`<div class="qlab">En cours</div>${row(now,cur,false)}`:'')+`<div class="qlab">À suivre · ${up.length} titre${up.length>1?'s':''}</div><div id="qup">${up.map((x,k)=>row(x,cur+1+k,true)).join('')||'<div class="empty" style="padding:30px 0">Rien à suivre.<br><small>Appuie longtemps sur un titre, puis « File », pour en ajouter.</small></div>'}</div>`;
  $('#qcount').textContent=up.filter(x=>x.added).length+'/10 ajoutés par toi'}
 function openQueue(){$('#qscrim').classList.add('on');$('#qsheet').classList.add('on');qLoad();clearInterval(qTimer);qTimer=setInterval(qLoad,2500)}
@@ -533,7 +617,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-dc]'
 /* gestes des nouveaux boutons */
 document.addEventListener('click',async e=>{const t=e.target.closest('[data-like],[data-queue],[data-sleep],[data-share],[data-sel],[data-pk],[data-pa],[data-qx],[data-qj],[data-slp],#pk-go,#pa-go,#pa-del,#qclose,#qscrim');if(!t)return;
  const d=t.dataset;
- if(d.like){if(!S.id)return;toggleLike({id:S.id,title:S.title,artist:S.artist,sub:S.artist,img:S.img,dur:S.dur});t.classList.remove('pop');void t.offsetWidth;t.classList.add('pop');return}
+ if(d.like){if(!S.id)return;toggleLike({id:S.id,title:S.title,artist:S.artist,sub:S.artist,img:S.img,dur:Math.round((S.dur||0)/1000)});t.classList.remove('pop');void t.offsetWidth;t.classList.add('pop');return}
  if(d.queue){openQueue();return}
  if(t.id==='qclose'||t.id==='qscrim'){closeQueue();return}
  if(d.qx){await native('qremove',{key:+d.qx});setTimeout(qLoad,250);return}
@@ -552,7 +636,8 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-like
 });
 /* ---------- événements ---------- */
 document.addEventListener('pointerdown',e=>{const t=e.target.closest('.tap');if(!t)return;const r=t.getBoundingClientRect();t.style.setProperty('--x',(e.clientX-r.left)+'px');t.style.setProperty('--y',(e.clientY-r.top)+'px');t.classList.remove('go');void t.offsetWidth;t.classList.add('go')},{passive:true});
-document.addEventListener('click',e=>{const t=e.target.closest('[data-pp],[data-aplay],[data-art],[data-bio],[data-set],#pclose,[data-plat],[data-pl],#platout,#pf-go,#savepl,#login,#logout,[data-go],[data-open],[data-play],[data-playall],[data-a],[data-q],[data-tab],#menu,#back,#acct,#scrim,#open,#mini,#closef');if(!t)return;
+document.addEventListener('click',e=>{const t=e.target.closest('[data-retry],[data-pp],[data-aplay],[data-art],[data-bio],[data-set],#pclose,[data-plat],[data-pl],#platout,#pf-go,#savepl,#login,#logout,[data-go],[data-open],[data-play],[data-playall],[data-a],[data-q],[data-tab],#menu,#back,#acct,#scrim,#open,#mini,#closef');if(!t)return;
+ if(t.dataset.retry){dir='fade';render();return}
  if(t.id==='menu'){$('#drawer').classList.add('on');$('#scrim').classList.add('on');return}
  if(t.id==='scrim'){shut();return}
  if(t.id==='back'){window.__back();return}
@@ -571,7 +656,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-pp],[data-
  if(t.id==='pclose'){pclose();return}
  if(t.dataset.plat){platTap(t.dataset.plat);return}
  if(t.id==='pf-go'){platGo(t.dataset.pid);return}
- if(t.id==='platout'){const c=stack[stack.length-1];native('platout',{p:c.p}).then(()=>{toast('Déconnecté');window.__back()});return}
+ if(t.id==='platout'){const c=stack[stack.length-1];native('platout',{p:c.p}).then(()=>{delete platCache[c.p];toast('Déconnecté');window.__back()});return}
  if(t.dataset.pl!==undefined){const c=stack[stack.length-1];dir='push';stack.push({v:'import',p:c.p,pid:t.dataset.pl});render();return}
  if(t.id==='login'){native('login',{p:'ytm'});return}
  if(t.id==='logout'){native('logout').then(()=>{toast('Déconnecté');avatar();render()});return}
@@ -583,7 +668,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-pp],[data-
  if(t.dataset.q){dir='push';stack.push({v:'search',q:t.dataset.q});$('#qin').value=t.dataset.q;render();return}
  if(t.dataset.open){const[s,k]=t.dataset.open.split(':');openItem(s,k);return}
  if(t.dataset.play!==undefined){playList(ctx.filter(x=>x.t==='song'),+t.dataset.play,'');return}
- if(t.dataset.playall!==undefined){const s=ctx.filter(x=>x.t==='song');if(s.length)native('play',{songs:s,index:t.dataset.playall==='1'?Math.floor(Math.random()*s.length):0,title:'',shuffle:t.dataset.playall==='1'});return}
+ if(t.dataset.playall!==undefined){const s=ctx.filter(x=>x.t==='song');if(s.length)native('play',{songs:send(s),index:t.dataset.playall==='1'?Math.floor(Math.random()*s.length):0,title:'',shuffle:t.dataset.playall==='1'});return}
  if(t.dataset.a){native('act',{a:t.dataset.a});if(!HAS){if(t.dataset.a==='toggle'){S.playing=!S.playing;paint()}}return}});
 $('#qin').addEventListener('keydown',e=>{if(e.key==='Enter'){const q=e.target.value.trim();if(!q)return;e.target.blur();dir='push';if(isLink(q))stack.push({v:'import',url:q});else stack.push({v:'search',q});render()}});
 $('#qin').addEventListener('focus',()=>{if(stack[stack.length-1].v!=='search'){dir='push';stack.push({v:'search'});render()}});
@@ -602,37 +687,39 @@ $('#sheet').addEventListener('click',e=>{const p=e.target.closest('p');if(!p||!l
  b.addEventListener('touchmove',e=>{if(!drag)return;const t=e.touches[0];const dx=t.clientX-x0,dy=t.clientY-y0;if(Math.abs(dx)>Math.abs(dy))b.style.transform=`translate3d(${dx*0.6}px,0,0)`;else b.style.transform=`translate3d(0,${Math.min(0,dy)*0.5}px,0)`},{passive:true});
  b.addEventListener('touchend',e=>{if(!drag)return;drag=false;b.style.transition='';const t=e.changedTouches[0];const dx=t.clientX-x0,dy=t.clientY-y0;b.style.transform='';
   if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)){native('act',{a:dx<0?'next':'prev'});toast(dx<0?'Titre suivant':'Titre précédent')}else if(dy<-40){full(true);tab('main')}},{passive:true})})();
-window.__back=()=>{if(SEL.on){selClear();return true}if($('#qsheet').classList.contains('on')){closeQueue();return true}if($('#full').classList.contains('on')){full(false);return true}if($('#drawer').classList.contains('on')){shut();return true}if(stack.length>1){back();return true}return false};
+window.__back=()=>{if($('#psheet')){pclose();return true}if($('#upd').classList.contains('on')){hideUpd();return true}if(SEL.on){selClear();return true}if($('#qsheet').classList.contains('on')){closeQueue();return true}if($('#full').classList.contains('on')){full(false);return true}if($('#drawer').classList.contains('on')){shut();return true}if(stack.length>1){back();return true}return false};
 window.__toast=toast;
 /* ---------- mise à jour et nouveautés ---------- */
-let updDismissed='';
+let updDismissed='',updShown='';
+/* « Plus tard », le fond ou le bouton retour : cette version ne revient que lorsqu'elle est prête ou en échec */
+function hideUpd(){if(!window.__whats)updDismissed=updShown;window.__whats=false;sheet(false)}
+const updKey=u=>u.version+(u.kind==='ready'||u.kind==='error'?u.kind:'');
 function sheet(on){$('#upd').classList.toggle('on',on);$('#updscrim').classList.toggle('on',on)}
 const notes=t=>(t||'').replace(/^#+\s*/gm,'').replace(/\*\*/g,'').trim();
 window.__update=u=>{if(!u||u.kind==='none'){if(!window.__whats)sheet(false);return}
- if(updDismissed===u.version+u.kind)return;
+ if(updDismissed===updKey(u))return;window.__whats=false;updShown=updKey(u);
  $('#uh').textContent=u.kind==='error'?`La mise à jour ${u.version} n'a pas pu être téléchargée`:u.kind==='ready'?`Ondelya ${u.version} est prête`:`Mise à jour ${u.version}`;
  $('#un').textContent=notes(u.notes);$('#un').style.display=u.notes?'block':'none';
  const bar=$('#ub');bar.style.display=u.kind==='downloading'||u.kind==='available'?'block':'none';bar.firstElementChild.style.width=(u.kind==='downloading'?u.progress:3)+'%';
  const b=$('#ubt');b.innerHTML=u.kind==='ready'?(u.installing?`<div class="play b" style="opacity:.6">Installation…</div>`:`<div class="play b" id="uinst">${I('download')}Installer</div>`):u.kind==='error'?`<div class="play b" id="uretry">${I('refresh-cw')}Réessayer</div>`:`<div class="play b" style="opacity:.6">${I('loader-circle')}Téléchargement…</div>`;
- if(u.kind==='ready'||u.kind==='error')b.insertAdjacentHTML('beforeend',`<div class="play b" id="ulater" data-k="${esc(u.version+u.kind)}" style="background:#171717;color:#fafafa;border:1px solid #262626">Plus tard</div>`);
+ if(u.kind==='ready'||u.kind==='error')b.insertAdjacentHTML('beforeend',`<div class="play b" id="ulater" style="background:#171717;color:#fafafa;border:1px solid #262626">Plus tard</div>`);
  sheet(true)};
 document.addEventListener('click',e=>{const t=e.target.closest('#uinst,#uretry,#ulater,#updscrim,#wclose');if(!t)return;
  if(t.id==='uinst'){native('update',{a:'install'});return}
  if(t.id==='uretry'){native('update',{a:'retry'});return}
- if(t.id==='wclose'){window.__whats=false;sheet(false);return}
- updDismissed=(t.dataset.k||updDismissed);if(!window.__whats)sheet(false)});
+ hideUpd()});
 (async()=>{if(!HAS)return;const a=await native('about');const seen=localStorage.getItem('seen');if(a.version&&seen&&seen!==a.version){const w=await native('whatsnew');if(w.notes){window.__whats=true;$('#uh').textContent=`Nouveautés de la ${w.version||a.version}`;$('#un').textContent=notes(w.notes);$('#un').style.display='block';$('#ub').style.display='none';$('#ubt').innerHTML=`<div class="play b" id="wclose">C'est noté</div>`;sheet(true)}}
- if(!window.__whats&&!localStorage.getItem('beta')){$('#uh').textContent='Ondelya est en bêta';$('#un').textContent='L\'application est encore en bêta : certaines choses peuvent mal marcher. Si tu tombes sur un bug, signale-le sur le Discord, on le corrige au plus vite.';$('#un').style.display='block';$('#ub').style.display='none';$('#ubt').innerHTML=`<div class="play b" id="wclose">C'est noté</div>`;sheet(true);localStorage.setItem('beta','1')}
+ if(!window.__whats&&!$('#upd').classList.contains('on')&&!localStorage.getItem('beta')){window.__whats=true;$('#uh').textContent='Ondelya est en bêta';$('#un').textContent='L\'application est encore en bêta : certaines choses peuvent mal marcher. Si tu tombes sur un bug, signale-le sur le Discord, on le corrige au plus vite.';$('#un').style.display='block';$('#ub').style.display='none';$('#ubt').innerHTML=`<div class="play b" id="wclose">C'est noté</div>`;sheet(true);localStorage.setItem('beta','1')}
  if(a.version)localStorage.setItem('seen',a.version)})();
-async function avatar(){const a=await native('account');const b=$('#acct');if(a.img){b.classList.add('photo');b.style.backgroundImage=`url('${a.img}')`}else{b.classList.remove('photo');b.style.backgroundImage=''}return a}
+async function avatar(){const a=await native('account');const b=$('#acct');if(a.img){b.classList.add('photo');b.style.backgroundImage=cssUrl(a.img)}else{b.classList.remove('photo');b.style.backgroundImage=''}return a}
 function avatarSoon(){[0,2500,7000,15000].forEach(t=>setTimeout(avatar,t))}
-window.__login=ok=>{if(ok){toast('Connecté');dir='fade';stack=[{v:'home'}];render();avatarSoon()}};
+window.__login=ok=>{if(ok&&loginWait&&loginWait===platTick)return;if(ok){toast('Connecté');dir='fade';stack=[{v:'home'}];render();avatarSoon()}};
 setTimeout(avatarSoon,600);
 /* mises à jour : recherche au démarrage, puis toutes les 15 minutes ; l'état est relu toutes les 30 secondes */
 const updPush=r=>{if(r&&r.kind&&window.__update)window.__update(r)};
 const updCheck=()=>native('update',{a:'check'}).then(updPush);
 setTimeout(updCheck,3500);setInterval(updCheck,900000);
-setInterval(()=>native('update',{a:'state'}).then(updPush),30000);
+setInterval(()=>{if(!document.hidden)native('update',{a:'state'}).then(updPush)},30000);
 render();if(HAS&&Android.ready)Android.ready();
 if(!HAS){if(new URLSearchParams(location.search).has('still'))document.head.insertAdjacentHTML('beforeend','<style>*,*::before,*::after{animation-duration:1ms!important;animation-delay:0s!important;transition-duration:1ms!important}</style>');const q=new URLSearchParams(location.search).get('s');if(q==='play'||q==='full'||q==='lyr'){S={id:'m1',title:'Dans une autre vie',artist:'Tibz',img:'',playing:true,pos:+(new URLSearchParams(location.search).get('pos')||9000),dur:214000,shuffle:false,repeat:0};paint();tick();loadAbout();loadLyrics().then(()=>{if(q!=='play')full(true);if(q==='lyr')tab('lyr');const sc=new URLSearchParams(location.search).get('scroll');if(sc)setTimeout(()=>{$('#f-main').scrollTop=+sc},900)})}if(q==='menu')setTimeout(()=>{$('#drawer').classList.add('on');$('#scrim').classList.add('on')},300)}
 </script></body></html>

@@ -351,9 +351,9 @@ class MainActivity : ComponentActivity() {
                                     mode = loginMode,
                                     onDone = { ok ->
                                         showLogin = false
-                                        // Spotify répond à l'interface par le pont ; le reste la recharge.
-                                        if (loginMode == "spotify") {
-                                            com.metrolist.android.ui.web.Platforms.spotifyPending?.complete(ok)
+                                        // Spotify et Deezer répondent à l'interface par le pont ; YouTube Music la recharge.
+                                        if (loginMode != "ytm") {
+                                            com.metrolist.android.ui.web.Platforms.loginPending?.complete(ok)
                                         } else if (ok) {
                                             loginTick += 1
                                         }

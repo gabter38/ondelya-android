@@ -1,17 +1,21 @@
 package com.metrolist.android.ui.web
 
-import android.os.Handler
-import android.os.Looper
+import android.app.Activity
+import android.content.Intent
 import android.util.Log
-import android.webkit.ConsoleMessage
-import android.webkit.CookieManager
-import android.webkit.WebChromeClient
-import android.webkit.WebResourceError
-import android.webkit.WebResourceRequest
-import android.webkit.WebSettings
+import android.view.View
+import android.view.ViewGroup
 import android.webkit.WebView
-import android.webkit.WebViewClient
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.test.platform.app.InstrumentationRegistry
+import com.metrolist.android.MainActivity
+import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.concurrent.CountDownLatch
@@ -19,82 +23,97 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 
 /**
- * Opens Spotify's sign-in page in a WebView set up like OndelyaLogin's and checks that the form
- * is drawn. Every console message, load error and the page's text are logged under "SpotifyPage".
+ * Shows pages the way the app does, inside AndroidView. The size Compose gives the view is what made
+ * Spotify's sign-in black, so a WebView laid out by hand cannot catch it.
  */
 class SpotifyLoginPageTest {
-    private val tag = "SpotifyPage"
-    private val probe =
-        "(function(){var b=document.body;return JSON.stringify({url:location.href,title:document.title," +
-            "text:b?b.innerText.slice(0,400):'',len:b?b.innerText.length:-1," +
-            "inputs:document.querySelectorAll('input').length,ua:navigator.userAgent})})()"
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private var activity: Activity? = null
+
+    @After
+    fun close() {
+        instrumentation.runOnMainSync { activity?.finish() }
+    }
+
+    private fun host(content: @Composable () -> Unit) {
+        val intent = Intent(instrumentation.targetContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val host = instrumentation.startActivitySync(intent) as ComponentActivity
+        activity = host
+        instrumentation.runOnMainSync { host.setContent { content() } }
+    }
+
+    private fun show(html: String): WebView {
+        host {
+            AndroidView(
+                modifier = Modifier.fillMaxSize(),
+                factory = { context -> pageWebView(context).also { it.loadDataWithBaseURL(null, html, "text/html", "utf-8", null) } },
+            )
+        }
+        return shownWebView()
+    }
+
+    private fun shownWebView(): WebView {
+        val found = AtomicReference<WebView>()
+        repeat(20) {
+            instrumentation.runOnMainSync { found.set(activity?.window?.decorView?.let(::webViewIn)) }
+            found.get()?.let { return it }
+            Thread.sleep(500)
+        }
+        error("No WebView on screen")
+    }
+
+    private fun webViewIn(view: View): WebView? =
+        when (view) {
+            is WebView -> view
+            is ViewGroup -> (0 until view.childCount).firstNotNullOfOrNull { webViewIn(view.getChildAt(it)) }
+            else -> null
+        }
+
+    private fun WebView.eval(script: String): String {
+        val answer = AtomicReference("")
+        val done = CountDownLatch(1)
+        instrumentation.runOnMainSync {
+            evaluateJavascript(script) {
+                answer.set(it.orEmpty())
+                done.countDown()
+            }
+        }
+        done.await(5, TimeUnit.SECONDS)
+        return answer.get()
+    }
+
+    private fun WebView.waitFor(
+        script: String,
+        seconds: Int,
+    ): Boolean {
+        repeat(seconds * 2) {
+            if (eval(script) == "true") return true
+            Thread.sleep(500)
+        }
+        return false
+    }
+
+    @Test
+    fun viewportUnitsMatchTheScreen() {
+        val web = show("<body><p id=p style='height:100vh;margin:0'>Bonjour</p></body>")
+        assertTrue(web.waitFor("innerHeight>100&&!!document.getElementById('p')", 10))
+        assertEquals("true", web.eval("Math.abs(document.getElementById('p').offsetHeight-innerHeight)<=1"))
+        assertEquals("true", web.eval(PAGE_IS_VISIBLE))
+    }
+
+    @Test
+    fun aCollapsedPageIsNotVisible() {
+        val web = show("<body><div id=p style='height:0;overflow:hidden'><p>Connexion</p></div></body>")
+        assertTrue(web.waitFor("!!document.getElementById('p')", 10))
+        assertEquals("false", web.eval(PAGE_IS_VISIBLE))
+    }
 
     @Test
     fun spotifyLoginFormIsDrawn() {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val main = Handler(Looper.getMainLooper())
-        val web = AtomicReference<WebView>()
-        val created = CountDownLatch(1)
-        main.post {
-            val view = WebView(context)
-            view.settings.javaScriptEnabled = true
-            view.settings.domStorageEnabled = true
-            view.settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-            view.settings.allowFileAccess = false
-            view.settings.setSupportMultipleWindows(false)
-            view.settings.userAgentString = WebSettings.getDefaultUserAgent(context)
-            CookieManager.getInstance().setAcceptCookie(true)
-            CookieManager.getInstance().setAcceptThirdPartyCookies(view, true)
-            view.layout(0, 0, 1080, 2200)
-            view.webChromeClient =
-                object : WebChromeClient() {
-                    override fun onConsoleMessage(message: ConsoleMessage): Boolean {
-                        Log.i(tag, "console ${message.messageLevel()} ${message.sourceId()}:${message.lineNumber()} ${message.message()}")
-                        return true
-                    }
-                }
-            view.webViewClient =
-                object : WebViewClient() {
-                    override fun onReceivedError(
-                        view: WebView,
-                        request: WebResourceRequest,
-                        error: WebResourceError,
-                    ) {
-                        Log.i(tag, "error ${error.errorCode} ${error.description} ${request.url}")
-                    }
-
-                    override fun onPageFinished(
-                        view: WebView,
-                        url: String?,
-                    ) {
-                        Log.i(tag, "finished $url")
-                    }
-                }
-            view.loadUrl(Platforms.spotifyUrl(context))
-            web.set(view)
-            created.countDown()
-        }
-        created.await(10, TimeUnit.SECONDS)
-
-        var last = ""
-        var drawn = false
-        repeat(60) {
-            Thread.sleep(1000)
-            val done = CountDownLatch(1)
-            main.post {
-                web.get().evaluateJavascript(probe) {
-                    last = it.orEmpty()
-                    done.countDown()
-                }
-            }
-            done.await(5, TimeUnit.SECONDS)
-            Log.i(tag, "probe $last")
-            if (Regex(""""inputs\\?":\s*[1-9]""").containsMatchIn(last)) {
-                drawn = true
-                return@repeat
-            }
-        }
-        Log.i(tag, "webview package ${WebView.getCurrentWebViewPackage()?.versionName}")
-        assertTrue("Spotify sign-in form never drew: $last", drawn)
+        host { OndelyaLogin("spotify") {} }
+        val web = shownWebView()
+        val drawn = web.waitFor("!!document.querySelector('input')&&$PAGE_IS_VISIBLE", 60)
+        Log.i("SpotifyPage", web.eval("location.href+' '+innerHeight+' '+document.querySelectorAll('input').length"))
+        assertTrue("Spotify sign-in form never drew", drawn)
     }
 }
