@@ -56,6 +56,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.padding
@@ -235,63 +236,10 @@ fun OndelyaWebUi(
             )
         }
         val rect = videoRect
-        if (player != null && rect != null && !clipFull) ClipOverlay(player, rect) { clipFull = true }
-        if (player != null && clipFull) ClipFullscreen(player) { clipFull = false }
-    }
-}
-
-/** Le clip en plein écran, à l'horizontale : un toucher affiche ou cache le bouton de sortie. */
-@Composable
-private fun ClipFullscreen(
-    player: PlayerConnection,
-    onClose: () -> Unit,
-) {
-    val context = LocalContext.current
-    val resource by player.currentPlaybackResource.collectAsState()
-    val song by player.currentSong.collectAsState()
-    val videoPlayer = player.videoPlayer
-    var chrome by remember { mutableStateOf(true) }
-    BackHandler(onBack = onClose)
-    DisposableEffect(Unit) {
-        val activity = context as? Activity
-        activity?.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-        onDispose { activity?.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
-    }
-    LaunchedEffect(chrome) {
-        if (chrome) {
-            kotlinx.coroutines.delay(3000)
-            chrome = false
-        }
-    }
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(androidx.compose.ui.graphics.Color.Black)
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { chrome = !chrome },
-    ) {
-        if (videoPlayer != null && resource?.hasVideo == true) {
-            MusicVideoSurface(
-                player = videoPlayer,
-                artworkUrl = song?.thumbnail,
-                modifier = Modifier.fillMaxSize(),
-                cornerRadius = 0.dp,
-                fillContainer = true,
-                showControls = false,
-            )
-        }
-        if (chrome) {
-            Text(
-                "✕",
-                color = androidx.compose.ui.graphics.Color.White,
-                fontSize = 22.sp,
-                modifier =
-                    Modifier
-                        .align(Alignment.TopStart)
-                        .padding(16.dp)
-                        .background(androidx.compose.ui.graphics.Color(0x99000000), CircleShape)
-                        .clickable { onClose() }
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
-            )
+        var lastRect by remember { mutableStateOf<VideoRect?>(null) }
+        LaunchedEffect(rect) { if (rect != null) lastRect = rect }
+        if (player != null) {
+            ClipVideo(player, rect = if (clipFull) rect ?: lastRect else rect, full = clipFull, onToggle = { clipFull = !clipFull })
         }
     }
 }
@@ -304,39 +252,138 @@ private data class VideoRect(
     val height: Float,
 )
 
+/**
+ * Le clip : dessiné à la place de la pochette, il grandit jusqu'à tout l'écran (à l'horizontale, sans
+ * barres système) puis revient. Une seule surface vidéo, donc aucune coupure pendant le mouvement.
+ */
 @Composable
-private fun ClipOverlay(
+private fun ClipVideo(
     player: PlayerConnection,
-    rect: VideoRect,
-    onExpand: () -> Unit,
+    rect: VideoRect?,
+    full: Boolean,
+    onToggle: () -> Unit,
 ) {
+    val context = LocalContext.current
     val resource by player.currentPlaybackResource.collectAsState()
     val active by player.isVideoModeActive.collectAsState()
     val visible by player.isVideoViewerVisible.collectAsState()
     val song by player.currentSong.collectAsState()
     val videoPlayer = player.videoPlayer
-    if (videoPlayer != null && shouldShowMusicVideoSurface(active, visible, resource?.hasVideo == true)) {
+    val progress by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (full) 1f else 0f,
+        animationSpec = androidx.compose.animation.core.tween(340, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+        label = "clip-full",
+    )
+    var chrome by remember { mutableStateOf(true) }
+    BackHandler(enabled = full, onBack = onToggle)
+    DisposableEffect(full) {
+        val activity = context as? Activity
+        val window = activity?.window
+        val bars = window?.let { androidx.core.view.WindowCompat.getInsetsController(it, it.decorView) }
+        if (full) {
+            activity?.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            bars?.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            bars?.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+        }
+        onDispose {
+            if (full) {
+                activity?.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                bars?.show(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+            }
+        }
+    }
+    LaunchedEffect(full) { chrome = true }
+    LaunchedEffect(full, chrome) {
+        if (full && chrome) {
+            kotlinx.coroutines.delay(3000)
+            chrome = false
+        }
+    }
+    val shown = if (full) resource?.hasVideo == true else shouldShowMusicVideoSurface(active, visible, resource?.hasVideo == true)
+    if (videoPlayer == null || rect == null || !shown) return
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+        fun towards(
+            from: Float,
+            to: Float,
+        ) = from + (to - from) * progress
+        val x = towards(rect.x, 0f)
+        val y = towards(rect.y, 0f)
+        val width = towards(rect.width, maxWidth.value)
+        val height = towards(rect.height, maxHeight.value)
+        if (progress > 0f) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = progress))
+                    .clickable(
+                        enabled = full,
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                    ) { chrome = !chrome },
+            )
+        }
         MusicVideoSurface(
             player = videoPlayer,
             artworkUrl = song?.thumbnail,
-            modifier = Modifier.offset(rect.x.dp, rect.y.dp).size(rect.width.dp, rect.height.dp),
-            cornerRadius = 18.dp,
+            modifier = Modifier.offset(x.dp, y.dp).size(width.dp, height.dp),
+            cornerRadius = (18f * (1f - progress)).dp,
             fillContainer = true,
             showControls = false,
         )
-        Box(Modifier.offset(rect.x.dp, rect.y.dp).size(rect.width.dp, rect.height.dp)) {
-            Text(
-                "⤢",
-                color = androidx.compose.ui.graphics.Color.White,
-                fontSize = 20.sp,
-                modifier =
-                    Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(10.dp)
-                        .background(androidx.compose.ui.graphics.Color(0x99000000), CircleShape)
-                        .clickable { onExpand() }
-                        .padding(horizontal = 11.dp, vertical = 6.dp),
+        Box(Modifier.offset(x.dp, y.dp).size(width.dp, height.dp)) {
+            if (!full || chrome) {
+                ClipRoundButton(collapse = full, onClick = onToggle, modifier = Modifier.align(Alignment.BottomEnd).padding(14.dp))
+            }
+        }
+    }
+}
+
+/** Le bouton rond du clip : deux flèches qui s'écartent pour agrandir, qui se rapprochent pour réduire. */
+@Composable
+private fun ClipRoundButton(
+    collapse: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier
+            .size(44.dp)
+            .background(androidx.compose.ui.graphics.Color(0x8C121212), CircleShape)
+            .border(1.dp, androidx.compose.ui.graphics.Color(0x38FFFFFF), CircleShape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        androidx.compose.foundation.Canvas(Modifier.size(20.dp)) {
+            val unit = size.width / 24f
+            val white = androidx.compose.ui.graphics.Color.White
+
+            fun line(
+                ax: Float,
+                ay: Float,
+                bx: Float,
+                by: Float,
+            ) = drawLine(
+                white,
+                androidx.compose.ui.geometry.Offset(ax * unit, ay * unit),
+                androidx.compose.ui.geometry.Offset(bx * unit, by * unit),
+                2f * unit,
+                androidx.compose.ui.graphics.StrokeCap.Round,
             )
+            if (!collapse) {
+                line(15f, 3f, 21f, 3f)
+                line(21f, 3f, 21f, 9f)
+                line(9f, 21f, 3f, 21f)
+                line(3f, 21f, 3f, 15f)
+                line(21f, 3f, 14f, 10f)
+                line(3f, 21f, 10f, 14f)
+            } else {
+                line(4f, 14f, 10f, 14f)
+                line(10f, 14f, 10f, 20f)
+                line(20f, 10f, 14f, 10f)
+                line(14f, 10f, 14f, 4f)
+                line(14f, 10f, 21f, 3f)
+                line(3f, 21f, 10f, 14f)
+            }
         }
     }
 }
